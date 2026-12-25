@@ -202,6 +202,14 @@ export default $config({
           },
         },
         copyFiles: COPY_FILES,
+        // SST re-bundles the server build into one file unless told to split it, and every cold start would then parse
+        // code that's only ever imported on demand
+        transformServer: (args) => {
+          args.nodejs = $resolve([args.nodejs]).apply(([nodejs]) => ({
+            ...nodejs,
+            splitting: true,
+          }));
+        },
         // Other stages have no limit, on purpose
         concurrency: webConcurrencyLimits[$app.stage] ?? false,
       },
