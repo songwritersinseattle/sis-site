@@ -7,7 +7,6 @@ import { createPgPool } from "@ballast-js/database/pg/pool";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as Schema from "./schema";
 import { pgConnectionOptions } from "./pgSsl";
-import { warmUpWithTiming } from "./coldConnectTiming";
 import { highlight } from "sql-highlight";
 import { DefaultLogger, LogWriter } from "drizzle-orm";
 import { env } from "~/lib/env";
@@ -45,12 +44,13 @@ const pool = createPgPool({
   },
 });
 
-// A cold container's first connection takes over a second (TCP, TLS and
-// password auth against RDS). Start it at module load, so it overlaps with
-// the rest of the cold start instead of landing on the first request. Only in
-// Lambda: the build and tests must not open connections here.
+// Open the first connection at module load, so that it's under way before the
+// first request needs it. It can't finish until the rest of the app has loaded:
+// until then nothing here gets to use the event loop, so a timer around it
+// mostly measures module loading. Only in Lambda: the build and tests must not
+// open connections here.
 if (env.AWS_LAMBDA_FUNCTION_NAME) {
-  warmUpWithTiming(pool, env.DATABASE_URL).catch((error) => {
+  pool.query("select 1").catch((error) => {
     console.warn("Database warm-up failed", error);
   });
 }
