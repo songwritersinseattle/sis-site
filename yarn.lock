@@ -1673,12 +1673,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@googleapis/youtube@npm:^40.1.1":
-  version: 40.1.1
-  resolution: "@googleapis/youtube@npm:40.1.1"
+"@googleapis/youtube@npm:^42.0.0":
+  version: 42.0.0
+  resolution: "@googleapis/youtube@npm:42.0.0"
   dependencies:
     googleapis-common: "npm:^9.0.0"
-  checksum: 10c0/027655c038479dcdf98db929016192b186bd8622aaaf0fe3fcedeb906a778c553d046f0d46f32ed589f5d59da79b72c10b3174aa1d1ffa4dca6bce91823f93d9
+  checksum: 10c0/09fe7aa64916f6f7e433ef540cf6d32f35b43825ca79a65e9450a4c6126d4f1eb1fe84ab921df01aba1a852e8ead39e3c0466ddcf212bd233a3a71fef0fad9f2
   languageName: node
   linkType: hard
 
@@ -12082,7 +12082,7 @@ __metadata:
     "@codemirror/view": "npm:^6.44.3"
     "@dnd-kit/helpers": "npm:^0.5.4"
     "@dnd-kit/react": "npm:^0.5.4"
-    "@googleapis/youtube": "npm:^40.1.1"
+    "@googleapis/youtube": "npm:^42.0.0"
     "@handlewithcare/react-prosemirror": "npm:^3.4.1"
     "@js-temporal/polyfill": "npm:^0.5.1"
     "@lezer/highlight": "npm:^1.2.5"
