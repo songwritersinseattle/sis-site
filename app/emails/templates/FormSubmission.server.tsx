@@ -1,4 +1,4 @@
-import { Heading } from "@react-email/components";
+import { Heading } from "react-email";
 import { Layout } from "~/emails/components/Layout.server";
 import { Paragraph } from "~/emails/components/Paragraph.server";
 

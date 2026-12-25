@@ -1,4 +1,4 @@
-import { Link, Text } from "@react-email/components";
+import { Link, Text } from "react-email";
 import { isHttpUrl, type OnlineDetails } from "~/lib/events/onlineDetails";
 
 /**
