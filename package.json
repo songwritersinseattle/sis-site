@@ -80,7 +80,7 @@
     "@codemirror/view": "^6.44.3",
     "@dnd-kit/helpers": "^0.5.4",
     "@dnd-kit/react": "^0.5.4",
-    "@googleapis/youtube": "^40.1.1",
+    "@googleapis/youtube": "^42.0.0",
     "@handlewithcare/react-prosemirror": "^3.4.1",
     "@js-temporal/polyfill": "^0.5.1",
     "@lezer/highlight": "^1.2.5",
