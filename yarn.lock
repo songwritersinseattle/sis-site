@@ -5324,6 +5324,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@simplewebauthn/browser@npm:^14.2.0":
+  version: 14.2.0
+  resolution: "@simplewebauthn/browser@npm:14.2.0"
+  checksum: 10c0/4174f3a20a4dcaf38478c834bfb2fc1da13222a985611c8de3b668764d45fe04d75b7c1f5de2014c7eb05a1b05b27787875dc3db97145a919369dfb8fb2aa172
+  languageName: node
+  linkType: hard
+
 "@simplewebauthn/server@npm:^13.3.2, @simplewebauthn/server@npm:^13.3.3":
   version: 13.3.3
   resolution: "@simplewebauthn/server@npm:13.3.3"
@@ -12099,7 +12106,7 @@ __metadata:
     "@sentry/aws-serverless": "npm:^11.27.0"
     "@sentry/cli": "npm:^4.8.0"
     "@sentry/react-router": "npm:^11.27.0"
-    "@simplewebauthn/browser": "npm:^13.3.0"
+    "@simplewebauthn/browser": "npm:^14.2.0"
     "@simplewebauthn/server": "npm:^13.3.3"
     "@stripe/react-stripe-js": "npm:^6.9.0"
     "@stripe/stripe-js": "npm:^9.14.0"
