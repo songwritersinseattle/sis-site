@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "profile_visibility" text DEFAULT 'members' NOT NULL;

@@ -1,0 +1,1 @@
+ALTER TABLE "classified_ads" ADD COLUMN "expiry_reminder_sent_at" timestamp;

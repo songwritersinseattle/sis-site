@@ -1,0 +1,1 @@
+ALTER TABLE "events" DROP COLUMN "new_event_notifications_queued_at";

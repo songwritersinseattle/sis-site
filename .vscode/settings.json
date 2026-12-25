@@ -1,0 +1,13 @@
+{
+  "debug.javascript.defaultRuntimeExecutable": {
+    "pwa-node": "/Users/nbudin/.local/share/mise/shims/node"
+  },
+  "search.exclude": {
+    "**/.yarn": true,
+    "**/.pnp.*": true
+  },
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "workbench.colorTheme": "base16-brasa",
+  "prettier.prettierPath": ".yarn/sdks/prettier/index.cjs"
+}

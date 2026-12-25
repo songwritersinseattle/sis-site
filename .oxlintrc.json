@@ -1,0 +1,69 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "vitest", "jsx-a11y"],
+  "jsPlugins": [
+    "./lint/authorization-plugin.js",
+    "./lint/repositories-plugin.js"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    // TanStack Form's render-prop pattern (`<form.AppField children={(field) => ...}>`)
+    // is our documented convention (agent-docs/forms.md) and matches TanStack's own
+    // docs; it's equivalent to JSX children, so this rule has nothing real to catch here.
+    "react/no-children-prop": "off",
+    // Roles are read in one place, app/lib/abilities.ts (overridden off below);
+    // everything else asks an ability. See agent-docs/authorization.md.
+    "authorization/no-role-checks": "error",
+    // test/lib/db/schema.test.ts wraps `expect(...).rejects.toMatchObject(...)`
+    // in this helper to keep check-constraint assertions DRY; list it alongside
+    // the default `expect` so those tests aren't flagged as assertion-less.
+    "vitest/expect-expect": [
+      "error",
+      { "assertFunctionNames": ["expect", "expectCheckViolation"] }
+    ]
+  },
+  "overrides": [
+    {
+      // Queries and writes live in the repositories; see agent-docs/drizzle.md.
+      // Only app code is held to it: tests set up their own rows, and most of
+      // scripts/ is one-off data fixes.
+      "files": ["app/**"],
+      "rules": { "repositories/no-queries-outside": "error" }
+    },
+    {
+      // Where queries belong, the client's own helpers, and test helpers.
+      "files": ["app/lib/repositories/**", "app/lib/db/**", "app/test/**"],
+      "rules": { "repositories/no-queries-outside": "off" }
+    },
+    {
+      // abilities.ts is where roles are read; tests build fixtures from them.
+      "files": ["app/lib/abilities.ts", "test/**"],
+      "rules": { "authorization/no-role-checks": "off" }
+    },
+    {
+      // Route modules read through readDbContext and write by calling
+      // *.server.ts functions; see agent-docs/drizzle.md. Importing the
+      // client directly would let a route write without going through them.
+      "files": ["app/routes/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "~/lib/db",
+                "message": "Routes get a read-only handle from context.get(readDbContext) (~/lib/db-context) and write through *.server.ts functions. See agent-docs/drizzle.md."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "env": {
+    "builtin": true
+  },
+  "ignorePatterns": [".yarn/sdks/**/*"]
+}

@@ -1,0 +1,96 @@
+on:
+  push:
+    branches:
+      - main
+  # Manual runs (Actions tab → Deploy → Run workflow) pick a stage explicitly.
+  # Production never deploys automatically on push — only when someone
+  # deliberately runs this and selects "production". The staging and production
+  # environments only accept certain branches and tags (sis-infra's github.tf).
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Stage to deploy
+        type: choice
+        options:
+          - staging
+          - production
+        default: staging
+
+permissions:
+  id-token: write # needed for configure-aws-credentials
+  contents: read
+
+jobs:
+  deploy-staging:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.stage == 'staging')
+    runs-on: ubuntu-latest
+    environment: staging
+    # SST takes a lock on the stage during deploy, so two concurrent `sst
+    # deploy --stage=<stage>` runs collide and the later one fails. Serialize
+    # per stage: a run queued behind an in-progress deploy to the same stage
+    # waits; if another push arrives before that queued run starts, GitHub
+    # Actions cancels the older queued run in favor of the newest one (this
+    # is the default queueing behavior for a concurrency group —
+    # cancel-in-progress only affects an already-*running* job, which we
+    # leave alone by setting it to false).
+    concurrency:
+      group: ${{ github.workflow }}-staging
+      cancel-in-progress: false
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ secrets.AWS_OIDC_ROLE }}
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          cache: yarn
+      - run: yarn install
+      - name: Add SST's bin directory to PATH
+        # Writing to $GITHUB_PATH causes GitHub Actions to prepend this directory to PATH,
+        # ensuring SST's version of Pulumi is found before GitHub Actions' version
+        run: echo "$HOME/.config/sst/bin" >> $GITHUB_PATH
+      - run: yarn run sst deploy --stage=staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+
+  deploy-production:
+    if: github.event_name == 'workflow_dispatch' && inputs.stage == 'production'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write # needed for configure-aws-credentials
+      contents: write # to move the deployed-production tag
+    concurrency:
+      group: ${{ github.workflow }}-production
+      cancel-in-progress: false
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ secrets.AWS_OIDC_ROLE }}
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          cache: yarn
+      - run: yarn install
+      - name: Add SST's bin directory to PATH
+        run: echo "$HOME/.config/sst/bin" >> $GITHUB_PATH
+      - run: yarn run sst deploy --stage=production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      # sis-infra redeploys this tag when a production setting changes, so that the change doesn't ship newer code
+      - name: Record what is in production
+        run: |
+          git tag -f deployed-production
+          git push -f origin refs/tags/deployed-production

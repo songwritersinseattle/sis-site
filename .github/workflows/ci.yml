@@ -1,0 +1,94 @@
+# CI runs on pull requests (each push to a PR's branch re-runs it against the
+# merge with its base) and on pushes to main, not on every push to every
+# branch: a squash-merge into a milestone branch would otherwise re-run the
+# same checks the PR just passed. Branches with no PR don't run CI; use "Run
+# workflow" in the Actions tab for one.
+on:
+  pull_request: {}
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+# A newer push to a PR makes its still-running checks pointless, so cancel
+# them. Runs on main are never cancelled: each merge gets its full result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Lint, typecheck and build are each short, and each used to be its own job
+  # paying for its own checkout and install (and its own rounding up to a whole
+  # minute). Together they finish well within the test job's time, so one job
+  # costs nothing in wall-clock time.
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      AUTH_GOOGLE_ID: fakeid
+      AUTH_GOOGLE_SECRET: fakesecret
+      BETTER_AUTH_SECRET: fakesecret
+      AKISMET_API_KEY: fakekey
+      DATABASE_URL: "postgres://fake:fake@localhost:5432/fake"
+      AWS_S3_BUCKET: fakebucket
+      AWS_REGION: us-east-1
+      JOB_ADAPTER: test
+    steps:
+      - uses: actions/checkout@v2
+      - uses: actions/setup-node@v4
+        with:
+          cache: yarn
+      - run: yarn install
+      - run: yarn lint
+      # Fails when a dependency bump leaves duplicate copies of a package that
+      # could be collapsed (e.g. two prosemirror-view versions), which
+      # otherwise surfaces as confusing "separate declarations" type errors.
+      - run: yarn dedupe --check
+      # Generates .sst/platform, the types sst.config.ts is checked against
+      - run: yarn sst install --stage ci
+      - run: yarn typecheck
+      - run: yarn run build
+
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+      contents: read
+    services:
+      postgres:
+        # Alpine: the same server, in a much smaller image to pull on every run.
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: songwriters_in_seattle_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: "postgres://postgres:postgres@localhost:5432/songwriters_in_seattle_test"
+      TEST_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/songwriters_in_seattle_test"
+    steps:
+      - uses: actions/checkout@v2
+      - uses: actions/setup-node@v4
+        with:
+          cache: yarn
+      - run: yarn install
+      # Vitest defaults to one fewer worker than CPUs, which on a runner with
+      # two is a single worker running every file one after another; the files
+      # spend much of their time importing and waiting on Postgres, so two
+      # overlap well. The CPU count is printed to keep that assumption honest.
+      - run: nproc
+      - run: yarn test --maxWorkers=2
+      - name: Publish Test Report
+        uses: mikepenz/action-junit-report@v6
+        # Dependabot's token is read-only, so it can't create the check.
+        if: always() && github.actor != 'dependabot[bot]'
+        with:
+          check_name: Vitest Report
+          report_paths: test/reports/TEST-*.xml
+          detailed_summary: true
+          skip_success_summary: true

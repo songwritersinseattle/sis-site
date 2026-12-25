@@ -1,0 +1,9 @@
+Songwriters in Seattle is proud to present the new song "A Black Market For Mooncakes" - In Nov. 2010, 10 songwriters got together for an SiS songwriting collaboration event and wrote it based on just a short but inspiring few lyric lines! Those lyrics were inspired by [a Sept. 2010 news article about a Chinese festival](http://marketplace.publicradio.org/display/web/2010/09/21/a-black-market-for-mooncakes-in-china/). So we have a little underground rebellion and celebration theme wrapped up in a Santana-ish Latino Rock sound. No, it's not at all like the styles of any of the songwriters involved. That's part of the beauty of collaboration - you can end up with something entirely different than you would create on your own.
+
+All credited participants include:
+
+Skye Hansen Julie Gwinn [David Rix](http://reverbnation.com/davidrixmusic/) [Todd Christoffel](http://www.reverbnation.com/toddchristoffel/) [Jessica Lynne](http://jessica-lynne.com/) [Chris Klimecky](http://chrisklimecky.com/) [Jeff Hatch](http://ponyno.com/) Kelly Smith [Bill Derry](http://www.billderrymusic.com) Charlie Cabrera [Derek Medina](http://www.myspace.com/luckysuns)
+
+SiS Organizer [Chris Klimecky](http://chrisklimecky.com/) arranged and produced the song with [Jessica Lynne](http://jessica-lynne.com/) and [David Rix](http://reverbnation.com/davidrixmusic/) contributing to the group vocals. This recording has now been made available for your listening and downloading enjoyment. If you download, please consider a small donation to SiS. Thank you!
+
+<iframe width="100%" height="150" scrolling="no" frameborder="no" src="https://www.reverbnation.com/widget_code/html_widget/artist_387499?widget_id=55&amp;pwc[song_ids]=14330094&amp;context_type=song&amp;spoid=artist_387499&amp;pwc[size]=small" style="width: 0px; min-width: 100%; max-width: 100%"></iframe>

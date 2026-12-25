@@ -1,0 +1,1 @@
+ALTER TABLE "registrations" ALTER COLUMN "user_id" SET NOT NULL;

@@ -1,0 +1,71 @@
+.markdown-editor .ProseMirror {
+  min-height: 8rem;
+  max-height: 24rem;
+  overflow-y: auto;
+  padding: 0.75rem;
+  outline: none;
+}
+
+.markdown-editor .ProseMirror ul,
+.markdown-editor .ProseMirror ol {
+  padding-left: 1.5rem;
+}
+
+.markdown-editor .ProseMirror blockquote {
+  padding-left: 1em;
+  border-left: 3px solid #eee;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.markdown-editor .ProseMirror table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+}
+
+.markdown-editor .ProseMirror th,
+.markdown-editor .ProseMirror td {
+  border: 1px solid #000;
+  padding: 0.25rem 0.5rem;
+  vertical-align: top;
+  min-width: 3rem;
+}
+
+.markdown-editor .ProseMirror th {
+  background: #f3f4f6;
+  font-weight: bold;
+}
+
+.markdown-editor .ProseMirror .selectedCell {
+  background: #bfdbfe;
+}
+
+/* Raw HTML is held, not edited or rendered: it is shown as its own text. */
+.markdown-editor .ProseMirror .html-block {
+  margin: 1em 0;
+  border: 1px dashed #6b7280;
+  background: #f9fafb;
+}
+
+.markdown-editor .ProseMirror .html-block-label {
+  padding: 0.125rem 0.5rem;
+  border-bottom: 1px dashed #6b7280;
+  font-size: 0.75rem;
+  color: #4b5563;
+}
+
+.markdown-editor .ProseMirror .html-block pre {
+  margin: 0;
+  padding: 0.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+.markdown-editor .ProseMirror .html-inline {
+  background: #f3f4f6;
+  border: 1px dashed #6b7280;
+  padding: 0 0.25rem;
+  font-size: 0.85em;
+}

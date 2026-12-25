@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "rootDirs": [".", "./.react-router/types"],
+    "paths": {
+      "~/*": ["./app/*"]
+    },
+    "resolveJsonModule": true,
+    "types": ["@ballast-js/app/virtual"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictNullChecks": true,
+    "noEmit": true,
+    "plugins": [{ "name": "typescript-plugin-css-modules" }]
+  },
+  "include": [
+    "app/**/*",
+    "test/**/*",
+    "react-router.config.ts",
+    "ballast.config.ts",
+    "infra/**/*",
+    ".react-router/types/**/*",
+    "vitest.setup.ts",
+    "sst.config.ts"
+  ],
+  "exclude": ["node_modules", "build", "dist", ".sst"]
+}

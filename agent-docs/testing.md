@@ -1,0 +1,74 @@
+# Testing
+
+Run the test suite with:
+
+```sh
+yarn test
+```
+
+The project uses **Vitest** with two test styles.
+
+## Isolated and shared test files
+
+`vitest.config.ts` splits the files into two projects. A file that uses `vi.mock`, `vi.doMock`, `vi.stubGlobal`, `vi.stubEnv` or `happy-dom` is **isolated**: it loads every module afresh. All other files are **shared**: each worker loads a module once and reuses it for file after file, which is much faster on CI's two CPUs. The split is made from the file's contents, so there is nothing to register.
+
+So a shared file must not leave anything behind, or count on a fresh module: restore spies, timers and `process.env` changes, and don't expect a module-level counter (such as `insertTestUser`'s numbering) to start from zero. A failure that depends on file order shows up with `yarn test --sequence.shuffle.files`.
+
+## Real-database tests (`setupDb()`/`app/test/db.ts`)
+
+A handful of tests (anything calling `setupDb()`/`app/test/db.ts` in `beforeAll`, rather than mocking `~/lib/db` outright) run against a **real Postgres server** — `TEST_DATABASE_URL` must point at one (any local Postgres install works; this repo doesn't provision one). Create the database once (`createdb songwriters_in_seattle_test`) and set `TEST_DATABASE_URL=postgres://localhost/songwriters_in_seattle_test` in `.env` — CI's `postgres` service container uses the same database name.
+
+Every test file inserts its own fixture rows, and quite a few reuse the same hardcoded literal values (e.g. an `eventCategories` row with `slug: "open-mic"`) — safe under the old per-file in-memory SQLite db (total isolation), but a real hazard once many test files share one live server: two files racing to insert the same not-yet-committed unique value can deadlock, not just fail. `setupDb()` avoids this by giving **each Vitest worker process its own Postgres database** (`<TEST_DATABASE_URL's database>_worker_<VITEST_POOL_ID>`, created and migrated on that worker's first test file, reused for every file after) rather than sharing one database server-wide — separate databases can never collide on the same unique value regardless of what fixtures each file inserts, so test files keep running fully in parallel. A `search_path`-scoped Postgres _schema_ per worker would be cheaper than a whole database, but doesn't work here: drizzle-kit's generated migration SQL hardcodes `"public".<table>` on every foreign key reference regardless of `search_path`, since `pgTable()` always assumes the public schema.
+
+Within a worker, each test file's `setupDb()` opens a transaction (`BEGIN`) on a dedicated connection and never commits it; `resetDb()`/`rollbackDb()` use `SAVEPOINT`s inside that transaction for per-test isolation, and `teardownDb()` rolls the whole thing back in `afterAll`.
+
+## Unit tests for loaders and actions (`.test.ts`)
+
+Test `loader` and `action` functions in isolation by mocking their dependencies. Key patterns:
+
+- Mock `react-router` to stub `redirect`, `Form`, `Link`, etc.
+- Mock `~/lib/db` with chainable `vi.fn()` stubs for Drizzle's fluent API (`.set().where()`, `.from().orderBy()`, etc.)
+- Mock `~/lib/db/authSchema` — tables are just arguments to the mocked DB methods
+- Mock `~/lib/auth-context` using plain objects as keys: `{ userContext: { _key: "user" } }`
+- Cast args to `any` via a `makeArgs()` helper to avoid supplying unused route fields
+- **Set `readDbContext` in the args' `context`.** Loaders and actions read their database from `context.get(readDbContext)` (`~/lib/db-context`), not by importing `db`. `readDbContext` is built with `createContext(db)`, but a plain `Map` (or `{ get }`) used as a test context ignores that default, so the loader gets `undefined` and fails with `Cannot read properties of undefined (reading 'query')`, which doesn't point at the cause. Add the test `db` yourself, e.g. `context.set(readDbContext, db)` with `db` from `~/test/db`.
+- If the file mocks `react-router`, the mock needs `createContext: () => ({})`, because `~/lib/db-context` calls it at module load (see the same note for `~/lib/auth-context`).
+
+## Component tests for rendered UI (`.component.test.tsx`)
+
+Use `createRoutesStub` from `react-router` and `@testing-library/react` to render route components with injected loader data. This avoids mocking react-router or UI components entirely.
+
+```tsx
+// @vitest-environment happy-dom   ← required for DOM rendering
+import { createRoutesStub } from "react-router";
+import { render, screen } from "@testing-library/react";
+
+const Stub = createRoutesStub([
+  {
+    path: "/admin/users/:userId",
+    // @ts-expect-error: Route.ComponentProps matches type doesn't align with stub
+    Component: UserDetail,
+    HydrateFallback: () => null, // suppresses hydration warning
+    loader: () => ({ user: mockUser, currentUserId: "u1" }),
+  },
+]);
+render(<Stub initialEntries={["/admin/users/u2"]} />);
+await screen.findByText("Bob Smith"); // findBy* is async — wait for loader
+```
+
+Only mock server-side deps that can't run in happy-dom:
+
+- `vi.mock("~/lib/db", () => ({ db: {} }))` — prevents a real DB connection at module load time
+- Schema and drizzle-orm imports are safe to leave unmocked (pure JS objects, no side effects)
+
+## Caveats
+
+- **`+types/` imports**: React Router auto-generates types into `.react-router/types/`. A custom Vite plugin in `vitest.config.ts` redirects any `+types/` import to `__mocks__/empty-module.ts` since Vite doesn't understand TypeScript's `rootDirs`.
+- **Yarn PnP**: peer dependencies of test packages must be declared explicitly. If a test fails with "tried to access X but it isn't provided", run `yarn add -D X`.
+- **Cleanup**: `afterEach(cleanup)` is registered in `vitest.setup.ts` because Vitest globals aren't enabled, so `@testing-library/react` can't auto-register it.
+
+## Testing conventions
+
+- Use `userEvent` (not `fireEvent`) in React component tests.
+- Never start the dev server against real local data for verification — always use the disposable `songwriters_in_seattle_playwright` fixture database (`yarn dev:playwright`).
+- Run the full test suite plus `tsc --noEmit` before opening any PR.

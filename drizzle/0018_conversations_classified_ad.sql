@@ -1,0 +1,3 @@
+ALTER TABLE "conversations" ADD COLUMN "classified_ad_id" integer;--> statement-breakpoint
+ALTER TABLE "conversations" ADD CONSTRAINT "conversations_classified_ad_id_classified_ads_id_fk" FOREIGN KEY ("classified_ad_id") REFERENCES "public"."classified_ads"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "conversations_classified_ad_id_idx" ON "conversations" USING btree ("classified_ad_id");
