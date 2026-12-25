@@ -5155,16 +5155,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@stripe/react-stripe-js@npm:^6.9.0":
-  version: 6.9.0
-  resolution: "@stripe/react-stripe-js@npm:6.9.0"
+"@stripe/react-stripe-js@npm:^8.0.1":
+  version: 8.0.1
+  resolution: "@stripe/react-stripe-js@npm:8.0.1"
   dependencies:
     prop-types: "npm:^15.7.2"
   peerDependencies:
-    "@stripe/stripe-js": ">=9.10.0 <10.0.0"
+    "@stripe/stripe-js": ">=10.3.0 <11.0.0"
     react: ">=16.8.0 <20.0.0"
     react-dom: ">=16.8.0 <20.0.0"
-  checksum: 10c0/09fb9bbf003a5201b4a3e1ae5ce5a561cfb78a44a87308de22e915f5f21687d6277f5936b0c0221cb8acd68207a594ce6f6e96c01ff13ce4f5d0cdd4852f53b9
+  checksum: 10c0/350617ebaaf2bc92fa2cdf9cac123fa6560839f91a7cd1c06c4ebaa3318137394df97b25d1e23956748acf1c93d7951a5ac62bc1af071103867d7449779ba5c0
   languageName: node
   linkType: hard
 
@@ -11615,7 +11615,7 @@ __metadata:
     "@sentry/react-router": "npm:^11.27.0"
     "@simplewebauthn/browser": "npm:^13.3.0"
     "@simplewebauthn/server": "npm:^13.3.3"
-    "@stripe/react-stripe-js": "npm:^6.9.0"
+    "@stripe/react-stripe-js": "npm:^8.0.1"
     "@stripe/stripe-js": "npm:^9.14.0"
     "@tailwindcss/typography": "npm:^0.5.20"
     "@tailwindcss/vite": "npm:^4.3.5"
