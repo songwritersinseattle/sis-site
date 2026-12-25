@@ -1,4 +1,4 @@
-import { pixelBasedPreset, type TailwindConfig } from "@react-email/components";
+import { pixelBasedPreset, type TailwindConfig } from "react-email";
 
 // Hand-declared, react-email-shaped copy of this project's brand tokens.
 // Keep in sync by hand with app/styles/global.css's `@theme` block — that

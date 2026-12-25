@@ -1,4 +1,4 @@
-import { Img } from "@react-email/components";
+import { Img } from "react-email";
 import { ActionButton } from "~/emails/components/ActionButton.server";
 import { Layout } from "~/emails/components/Layout.server";
 import { Paragraph } from "~/emails/components/Paragraph.server";

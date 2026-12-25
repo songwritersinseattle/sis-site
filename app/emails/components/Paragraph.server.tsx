@@ -1,4 +1,4 @@
-import { Text } from "@react-email/components";
+import { Text } from "react-email";
 import type { ReactNode } from "react";
 
 export function Paragraph({ children }: { children: ReactNode }) {

@@ -1,4 +1,4 @@
-import { Button } from "@react-email/components";
+import { Button } from "react-email";
 
 export type ActionButtonProps = {
   href: string;

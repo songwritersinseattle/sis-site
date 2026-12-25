@@ -1,4 +1,4 @@
-import { Text } from "@react-email/components";
+import { Text } from "react-email";
 
 // A visually offset block for quoting someone else's text verbatim (e.g. the
 // comment a notification is about) — distinct from Paragraph's plain body
