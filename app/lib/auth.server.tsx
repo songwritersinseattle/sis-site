@@ -8,6 +8,7 @@ import { db } from "~/lib/db";
 import * as AuthSchema from "~/lib/db/authSchema";
 import { mailTransport } from "~/lib/mail.server";
 import { env } from "~/lib/env";
+import { VIEWER_IP_HEADER } from "~/lib/viewerIp";
 import { sendTemplatedMail } from "~/emails/send";
 import { ResetPassword } from "~/emails/templates/ResetPassword.server";
 import { VerifyEmail } from "~/emails/templates/VerifyEmail.server";
@@ -167,6 +168,8 @@ export const auth = betterAuth({
   // email/password via the plugin below, hand-verified in resolveUser
   // above for passkey signup) is the main defense against bot signups;
   // these custom rules just bound how fast one IP can retry either path.
+  // The limits are on only where NODE_ENV is "production", and are counted in each Lambda instance separately
+  advanced: { ipAddress: { ipAddressHeaders: [VIEWER_IP_HEADER] } },
   rateLimit: {
     customRules: {
       "/sign-up/email": { window: 60, max: 5 },

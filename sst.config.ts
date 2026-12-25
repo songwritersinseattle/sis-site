@@ -93,12 +93,16 @@ export default $config({
     // variables there are comes from app/lib/envManifest.ts, the manifest the app validates against.
     const { sstAppInfra } = await import("@ballast-js/app/sst");
     const { default: config } = await import("./ballast.config");
-    const { webConcurrencyLimits } = await import("./infra/webProtection");
+    const { viewerIpInjection, webConcurrencyLimits } =
+      await import("./infra/webProtection");
     await sstAppInfra({
       config,
       values: {
         // Deployed stages queue jobs for real (app/jobs/defineJob.ts)
         JOB_ADAPTER: "sqs",
+        // Lambda doesn't set this, and without it React runs its development build and Better Auth turns rate
+        // limiting off. Not under `sst dev`, where the web command is the Vite dev server.
+        ...($dev ? {} : { NODE_ENV: "production" }),
         SENTRY_DSN: sentryDsn.value,
         SENTRY_DEBUG_LOGGING: new sst.Secret("SENTRY_DEBUG_LOGGING").value,
         AWS_S3_BUCKET: uploadsBucket.name,
@@ -159,6 +163,7 @@ export default $config({
           // after the code no longer produces it — bit us with a stale
           // /events.data (see cfe7979, and the staging incident it recurred as).
           assets: { purge: true },
+          edge: { viewerRequest: { injection: viewerIpInjection } },
           domain:
             $app.stage === "production"
               ? {
