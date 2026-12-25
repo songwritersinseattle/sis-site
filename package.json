@@ -44,7 +44,7 @@
     "esbuild": "^0.28.1",
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
-    "lint-staged": "^16.2.7",
+    "lint-staged": "^17.7.1",
     "node-addon-api": "^8.9.2",
     "node-gyp": "^13.2.0",
     "oxlint": "^1.98.0",
