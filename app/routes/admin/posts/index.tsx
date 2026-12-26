@@ -52,7 +52,7 @@ export default function AdminPosts({ loaderData }: Route.ComponentProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-serif text-2xl font-bold">Posts</h2>
-        <TextLink to="/admin/posts/new">New post</TextLink>
+        <TextLink to="/admin/cms/posts/new">New post</TextLink>
       </div>
 
       {posts.length === 0 ? (
@@ -75,7 +75,7 @@ export default function AdminPosts({ loaderData }: Route.ComponentProps) {
               {posts.map((post) => (
                 <tr key={post.id} className="border-b border-gray-200">
                   <td className="py-2 pr-4">
-                    <TextLink to={`/admin/posts/${post.id}`}>
+                    <TextLink to={`/admin/cms/posts/${post.id}`}>
                       {post.title}
                     </TextLink>
                     <div className="text-sm text-gray-600">

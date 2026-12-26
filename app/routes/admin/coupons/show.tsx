@@ -83,7 +83,7 @@ export default function AdminCouponShow({ loaderData }: Route.ComponentProps) {
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Coupons", to: "/admin/coupons" },
+          { label: "Coupons", to: "/admin/events/coupons" },
           { label: coupon.code },
         ]}
       />

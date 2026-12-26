@@ -76,7 +76,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   try {
     const post = await createPost(result.data, context.get(userContext)!.id);
-    return redirect(`/admin/posts/${post.id}`);
+    return redirect(`/admin/cms/posts/${post.id}`);
   } catch (e) {
     if (isSlugTakenError(e, "posts")) {
       return formLevelError(
@@ -100,7 +100,7 @@ export default function AdminPostNew({ loaderData }: Route.ComponentProps) {
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Posts", to: "/admin/posts" },
+          { label: "Posts", to: "/admin/cms/posts" },
           { label: "New post" },
         ]}
       />

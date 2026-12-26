@@ -48,7 +48,7 @@ function makeArgs(
   const context = new Map();
   context.set(readDbContext, db);
   return {
-    request: new Request("http://localhost/admin/banners", {
+    request: new Request("http://localhost/admin/cms/banners", {
       method: fields ? "POST" : "GET",
       body: fields ? new URLSearchParams(fields) : undefined,
     }),
@@ -98,7 +98,9 @@ describe("admin/banners index", () => {
     const response = (await indexAction(makeArgs({}, validFields))) as Response;
 
     const [row] = await db.select().from(banners);
-    expect(response.headers.get("Location")).toBe(`/admin/banners/${row.id}`);
+    expect(response.headers.get("Location")).toBe(
+      `/admin/cms/banners/${row.id}`,
+    );
     expect(row).toMatchObject({
       title: "Open mic moved",
       body: "Now at **8pm**.",

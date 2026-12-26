@@ -75,7 +75,7 @@ export async function action({ request }: Route.ActionArgs) {
         return formLevelError(result.error);
       }
       const banner = await createBanner(result.data);
-      return redirect(`/admin/banners/${banner.id}`);
+      return redirect(`/admin/cms/banners/${banner.id}`);
     }
     case "deleteBanner": {
       const id = Number(formData.get("id"));
@@ -127,7 +127,7 @@ export default function AdminBanners({ loaderData }: Route.ComponentProps) {
               {banners.map((banner) => (
                 <tr key={banner.id} className="border-b border-gray-200">
                   <td className="py-2 pr-4">
-                    <TextLink to={`/admin/banners/${banner.id}`}>
+                    <TextLink to={`/admin/cms/banners/${banner.id}`}>
                       {bannerLabel(banner)}
                     </TextLink>
                   </td>

@@ -38,7 +38,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   try {
     const term = await createTerm(parsedData.kind, result.data);
-    return redirect(`/admin/terms/${term.id}`);
+    return redirect(`/admin/cms/terms/${term.id}`);
   } catch (e) {
     if (isTermSlugTakenError(e)) {
       return {
@@ -55,7 +55,7 @@ export default function AdminTermNew() {
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Tags and categories", to: "/admin/terms" },
+          { label: "Tags and categories", to: "/admin/cms/terms" },
           { label: "New" },
         ]}
       />

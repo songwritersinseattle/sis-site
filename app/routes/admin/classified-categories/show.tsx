@@ -86,7 +86,7 @@ export default function AdminClassifiedCategoryShow({
           { label: "Admin", to: "/admin" },
           {
             label: "Classified Categories",
-            to: "/admin/classified-categories",
+            to: "/admin/classifieds/categories",
           },
           { label: initialValues.name },
         ]}

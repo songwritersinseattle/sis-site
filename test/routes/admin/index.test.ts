@@ -37,12 +37,12 @@ describe("admin index redirect", () => {
   it("sends series admins to series", async () => {
     expect(
       (await run(["showcase_request_admin"])).headers.get("Location"),
-    ).toBe("/admin/series");
+    ).toBe("/admin/events/series");
   });
 
   it("sends banner admins to banners, not a page they can't open", async () => {
     expect((await run(["banner_admin"])).headers.get("Location")).toBe(
-      "/admin/banners",
+      "/admin/cms/banners",
     );
   });
 });

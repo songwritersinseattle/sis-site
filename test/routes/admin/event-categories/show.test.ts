@@ -73,7 +73,7 @@ function makeArgs(categoryId: number, request?: Request): any {
     params: { categoryId: String(categoryId) },
     request:
       request ??
-      new Request(`http://localhost/admin/event-categories/${categoryId}`),
+      new Request(`http://localhost/admin/events/categories/${categoryId}`),
   };
 }
 
@@ -85,7 +85,7 @@ function makePostRequest(
   for (const [key, value] of Object.entries(fields)) {
     formData.set(key, value);
   }
-  return new Request(`http://localhost/admin/event-categories/${categoryId}`, {
+  return new Request(`http://localhost/admin/events/categories/${categoryId}`, {
     method: "POST",
     body: formData,
   });

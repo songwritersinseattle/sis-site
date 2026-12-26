@@ -6,10 +6,10 @@ Static pages, blog posts, their tags and categories, and the site menu are rows 
 
 | What                | Tables (`app/lib/db/schema.ts`) | Public read                                                                                                | Admin                                                                      |
 | ------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Pages               | `pages`                         | `app/lib/pages.server.ts` (`getPublishedPage`, `renderPage`); `app/routes/page.tsx`, `app/routes/home.tsx` | `/admin/pages`, `app/lib/pageAdmin.server.ts`                              |
-| Posts               | `posts`, `taggings`             | `app/lib/posts.server.ts`; `/posts`, `/tag/:tag`, `/category/:category`, `/author/:author`                 | `/admin/posts`, `app/lib/postAdmin.server.ts`                              |
-| Tags and categories | `terms`, `taggings`             | `posts.server.ts`                                                                                          | `/admin/terms`, `app/lib/termAdmin.server.ts`                              |
-| Menu                | `navigation_items`              | `app/lib/navigation.server.ts` (`getNavigation`, from the root loader)                                     | `/admin/navigation`, `app/lib/navigationAdmin.server.ts`                   |
+| Pages               | `pages`                         | `app/lib/pages.server.ts` (`getPublishedPage`, `renderPage`); `app/routes/page.tsx`, `app/routes/home.tsx` | `/admin/cms/pages`, `app/lib/pageAdmin.server.ts`                          |
+| Posts               | `posts`, `taggings`             | `app/lib/posts.server.ts`; `/posts`, `/tag/:tag`, `/category/:category`, `/author/:author`                 | `/admin/cms/posts`, `app/lib/postAdmin.server.ts`                          |
+| Tags and categories | `terms`, `taggings`             | `posts.server.ts`                                                                                          | `/admin/cms/terms`, `app/lib/termAdmin.server.ts`                          |
+| Menu                | `navigation_items`              | `app/lib/navigation.server.ts` (`getNavigation`, from the root loader)                                     | `/admin/cms/navigation`, `app/lib/navigationAdmin.server.ts`               |
 | History             | `content_revisions`             | none                                                                                                       | `/admin/{pages,posts}/:id/history`, `app/routes/admin/revisions.server.ts` |
 
 Code shared by the page and post admins (slug rules, link checks, revisions) is `app/lib/contentAdmin.server.ts`, `contentSlug.ts` and `app/components/admin/`.

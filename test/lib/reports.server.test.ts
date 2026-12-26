@@ -257,7 +257,7 @@ describe("notifyReported", () => {
       {
         subject: "Classified ad reported",
         description: 'the classified ad "Wanted: bass"',
-        url: "/admin/classified-reports",
+        url: "/admin/classifieds/reports",
         ctaLabel: "Review in moderation queue",
       },
       "spam",
@@ -317,7 +317,7 @@ describe("notifyReported for event comments", () => {
       {
         subject: "Comment reported: Test Night",
         description: 'a comment on "Test Night"',
-        url: "/admin/comments",
+        url: "/admin/events/comments",
         ctaLabel: "Review in moderation queue",
         quote: "Buy my stuff",
       },

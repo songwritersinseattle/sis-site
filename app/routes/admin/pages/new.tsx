@@ -43,7 +43,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   try {
     const page = await createPage(result.data, context.get(userContext)!.id);
-    return redirect(`/admin/pages/${page.id}`);
+    return redirect(`/admin/cms/pages/${page.id}`);
   } catch (e) {
     if (isSlugTakenError(e)) {
       return formLevelError(`A page at /${result.data.slug} already exists.`);
@@ -58,7 +58,7 @@ export default function AdminPageNew() {
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Pages", to: "/admin/pages" },
+          { label: "Pages", to: "/admin/cms/pages" },
           { label: "New page" },
         ]}
       />

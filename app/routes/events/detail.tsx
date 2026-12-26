@@ -410,7 +410,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     : await countVisibleEventComments(event.id);
 
   // Lets a moderator see and act on a reported comment right on the event
-  // page (#144 follow-up) instead of only via /admin/comments — only queried
+  // page (#144 follow-up) instead of only via /admin/events/comments — only queried
   // for moderators since it exposes report reasons and suspension status.
   const isModerator = (await getAbility(context)).canAll("manage", "Comment");
   const commentReportSummaries = isModerator

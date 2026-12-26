@@ -73,7 +73,7 @@ function TermTable({
               {terms.map((term) => (
                 <tr key={term.id} className="border-b border-gray-200">
                   <td className="py-2 pr-4">
-                    <TextLink to={`/admin/terms/${term.id}`}>
+                    <TextLink to={`/admin/cms/terms/${term.id}`}>
                       {term.name}
                     </TextLink>
                     <div className="text-sm text-gray-600">
@@ -111,7 +111,7 @@ export default function AdminTerms({ loaderData }: Route.ComponentProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-serif text-2xl font-bold">Tags and categories</h2>
-        <TextLink to="/admin/terms/new">New tag or category</TextLink>
+        <TextLink to="/admin/cms/terms/new">New tag or category</TextLink>
       </div>
 
       <TermTable

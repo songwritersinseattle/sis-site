@@ -355,7 +355,7 @@ describe("sendReportedNotification", () => {
   const summary = {
     subject: "Comment reported: Open Mic",
     description: 'a comment on "Open Mic"',
-    url: "/admin/comments",
+    url: "/admin/events/comments",
     ctaLabel: "Review in moderation queue",
   };
 
@@ -374,7 +374,7 @@ describe("sendReportedNotification", () => {
         to: "admin@example.com",
         subject: "Comment reported: Open Mic",
         html: expect.stringContaining(
-          "https://www.songwritersinseattle.com/admin/comments",
+          "https://www.songwritersinseattle.com/admin/events/comments",
         ),
         text: expect.stringContaining("Spammy content"),
       }),

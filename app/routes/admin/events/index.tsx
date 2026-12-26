@@ -316,7 +316,7 @@ function CreateEventForm({ categories }: { categories: CategoryOption[] }) {
       {categories.length === 0 && (
         <p className="text-red-600 mb-4">
           There are no event categories yet. Create one under{" "}
-          <TextLink to="/admin/event-categories">Event Categories</TextLink>{" "}
+          <TextLink to="/admin/events/categories">Event Categories</TextLink>{" "}
           before creating an event.
         </p>
       )}
@@ -451,7 +451,7 @@ export default function AdminEvents({ loaderData }: Route.ComponentProps) {
           header: "Series",
           cell: ({ row, getValue }) =>
             row.original.seriesId ? (
-              <TextLink to={`/admin/series/${row.original.seriesId}`}>
+              <TextLink to={`/admin/events/series/${row.original.seriesId}`}>
                 {getValue()}
               </TextLink>
             ) : (
@@ -591,8 +591,8 @@ export default function AdminEvents({ loaderData }: Route.ComponentProps) {
 
       <p className="text-gray-600">
         Every event on the site. Recurring events are created from their{" "}
-        <TextLink to="/admin/series">series</TextLink>; one-off events are
-        created below.
+        <TextLink to="/admin/events/series">series</TextLink>; one-off events
+        are created below.
       </p>
 
       <div>

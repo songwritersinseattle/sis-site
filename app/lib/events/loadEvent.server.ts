@@ -4,7 +4,7 @@ import { findSeriesById } from "~/lib/repositories/eventSeries.server";
 import { findEventById } from "~/lib/repositories/events.server";
 
 /**
- * Shared preamble for admin routes nested under /admin/series/:seriesId/
+ * Shared preamble for admin routes nested under /admin/events/series/:seriesId/
  * events/:eventId — parses both params, 404s on anything missing or
  * mismatched, and returns the series + event pair.
  */

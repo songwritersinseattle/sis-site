@@ -58,7 +58,7 @@ async function makeArgs(
     roles: who === "superadmin" ? ["superadmin"] : [],
   });
   return {
-    request: new Request(`http://localhost/admin/navigation${query}`, {
+    request: new Request(`http://localhost/admin/cms/navigation${query}`, {
       method: fields ? "POST" : "GET",
       body: fields ? new URLSearchParams(fields) : undefined,
     }),
@@ -246,7 +246,7 @@ describe("admin/navigation new", () => {
       ),
     );
 
-    expect(location).toBe("/admin/navigation");
+    expect(location).toBe("/admin/cms/navigation");
     expect(await labels()).toEqual(["First", "Events"]);
     expect(
       (await db.select().from(navigationItems)).find(

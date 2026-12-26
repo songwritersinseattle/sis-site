@@ -54,7 +54,7 @@ async function makeArgs(
     roles: who === "superadmin" ? ["superadmin"] : [],
   });
   return {
-    request: new Request("http://localhost/admin/terms", {
+    request: new Request("http://localhost/admin/cms/terms", {
       method: fields ? "POST" : "GET",
       body: fields ? new URLSearchParams(fields) : undefined,
     }),
@@ -171,7 +171,7 @@ describe("admin/terms new", () => {
       name: "Open Mic",
       slug: "open-mic",
     });
-    expect(location).toBe(`/admin/terms/${term.id}`);
+    expect(location).toBe(`/admin/cms/terms/${term.id}`);
   });
 
   it("creates a category with the slug that was typed", async () => {
@@ -329,7 +329,7 @@ describe("admin/terms show", () => {
       ),
     );
 
-    expect(location).toBe(`/admin/terms/${target}`);
+    expect(location).toBe(`/admin/cms/terms/${target}`);
     expect(await db.select().from(taggings)).toMatchObject([
       { termId: target, recordId: postId },
     ]);

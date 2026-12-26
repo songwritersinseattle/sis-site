@@ -89,7 +89,7 @@ function ItemRow({ item, first, last, nested, onMove, onDelete }: RowProps) {
     <li className={nested ? "ml-8" : undefined}>
       <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 py-2">
         <div className="min-w-0 flex-1">
-          <TextLink to={`/admin/navigation/${item.id}`}>{name}</TextLink>
+          <TextLink to={`/admin/cms/navigation/${item.id}`}>{name}</TextLink>
           <div className="text-sm text-gray-600">
             {itemDetails(item).join(" · ")}
           </div>
@@ -137,7 +137,7 @@ function ItemRow({ item, first, last, nested, onMove, onDelete }: RowProps) {
             ))}
           </ul>
           <div className="ml-8 py-2 text-sm">
-            <TextLink to={`/admin/navigation/new?parent=${item.id}`}>
+            <TextLink to={`/admin/cms/navigation/new?parent=${item.id}`}>
               Add to {name}
             </TextLink>
           </div>
@@ -174,7 +174,7 @@ export default function AdminNavigation({ loaderData }: Route.ComponentProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-serif text-2xl font-bold">Navigation</h2>
-        <TextLink to="/admin/navigation/new">Add to the menu</TextLink>
+        <TextLink to="/admin/cms/navigation/new">Add to the menu</TextLink>
       </div>
       <p className="text-sm text-gray-600">
         The site menu, as the bar at the top shows it. Items appear there as

@@ -77,7 +77,7 @@ const kinds = [
   {
     kind: "page" as const,
     idParam: "pageId",
-    adminPath: "/admin/pages",
+    adminPath: "/admin/cms/pages",
     history: pageHistory,
     revision: pageRevision,
     restore: pageRevisionAction,
@@ -93,7 +93,7 @@ const kinds = [
   {
     kind: "post" as const,
     idParam: "postId",
-    adminPath: "/admin/posts",
+    adminPath: "/admin/cms/posts",
     history: postHistory,
     revision: postRevision,
     restore: postRevisionAction,

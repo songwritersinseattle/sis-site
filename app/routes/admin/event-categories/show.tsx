@@ -231,7 +231,7 @@ export default function EventCategoryShow({
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Event Categories", to: "/admin/event-categories" },
+          { label: "Event Categories", to: "/admin/events/categories" },
           { label: category.name },
         ]}
       />

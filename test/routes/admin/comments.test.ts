@@ -80,7 +80,7 @@ function makePostRequest(fields: Record<string, string>): Request {
   for (const [key, value] of Object.entries(fields)) {
     formData.set(key, value);
   }
-  return new Request("http://localhost/admin/comments", {
+  return new Request("http://localhost/admin/events/comments", {
     method: "POST",
     body: formData,
   });

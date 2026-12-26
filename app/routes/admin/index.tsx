@@ -9,10 +9,10 @@ export async function loader({ context }: Route.LoaderArgs) {
     return redirect("/admin/users");
   }
   if (ability.canAll("manage", "EventSeries")) {
-    return redirect("/admin/series");
+    return redirect("/admin/events/series");
   }
   if (ability.canAll("manage", "Banner")) {
-    return redirect("/admin/banners");
+    return redirect("/admin/cms/banners");
   }
   throw new Response("Forbidden", { status: 403 });
 }

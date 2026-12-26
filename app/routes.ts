@@ -5,6 +5,7 @@ import {
   prefix,
   route,
 } from "@react-router/dev/routes";
+import { MOVED_ADMIN_SECTIONS } from "./routes/admin/moved-sections";
 
 export default [
   layout("routes/default-layout.tsx", [
@@ -136,109 +137,142 @@ export default [
     "admin/showcases/:seriesId/events/:eventId/edit",
     "routes/admin/showcases-redirects/events-edit.tsx",
   ),
-  // Kept at the /admin/series/:seriesId/edit URL, but deliberately NOT nested
+  // Kept at the /admin/events/series/:seriesId/edit URL, but deliberately NOT nested
   // under the "admin" layout below — that layout's middleware requires a
   // site-wide admin role, which would lock out series hosts. This route does
   // its own manage-series ability check (admin OR series host) instead, the same
   // pattern as /events/:eventId/manage.
-  route("admin/series/:seriesId/edit", "routes/admin/series/edit.tsx"),
+  route("admin/events/series/:seriesId/edit", "routes/admin/series/edit.tsx"),
   // Same reasoning as edit.tsx above (#290) — the series overview (upcoming
   // events, cross-event requests, tier fields) is host-relevant, not just
   // admin-relevant, so it does its own manage-series ability check instead of
   // relying on admin/series-layout.tsx's blanket site-admin gate.
-  route("admin/series/:seriesId", "routes/admin/series/show.tsx"),
+  route("admin/events/series/:seriesId", "routes/admin/series/show.tsx"),
   // These two single-event pages used to duplicate events/manage.tsx's
   // functionality behind the strict admin-only gate below (#290) — they're
   // now just redirects to the one real implementation, so they don't need
   // their own permission check (manage.tsx does its own manage-event
   // ability check) or a place inside that gated layout.
   route(
-    "admin/series/:seriesId/events/:eventId",
+    "admin/events/series/:seriesId/events/:eventId",
     "routes/admin/series/events/show.tsx",
   ),
   route(
-    "admin/series/:seriesId/events/:eventId/edit",
+    "admin/events/series/:seriesId/events/:eventId/edit",
     "routes/admin/series/events/edit.tsx",
+  ),
+  // Where admin sections were before they were grouped.
+  ...Object.keys(MOVED_ADMIN_SECTIONS).map((section) =>
+    route(`admin/${section}/*`, "routes/admin/moved-redirect.ts", {
+      id: `moved-admin:${section}`,
+    }),
   ),
   route("admin", "routes/admin.tsx", [
     index("routes/admin/index.tsx"),
-    layout("routes/admin/users-layout.tsx", [
-      route("users", "routes/admin/users.tsx"),
-      route("users/:userId", "routes/admin/user-detail.tsx"),
-      route("comments", "routes/admin/comments.tsx"),
-      route("message-reports", "routes/admin/message-reports.tsx"),
-      route("classified-reports", "routes/admin/classified-reports.tsx"),
-    ]),
-    layout("routes/admin/series-layout.tsx", [
-      ...prefix("series", [index("routes/admin/series/index.tsx")]),
-    ]),
-    // Standalone (series-less) events — series-backed events are managed from
-    // their series, under the "series" prefix above.
-    layout("routes/admin/events-layout.tsx", [
-      ...prefix("events", [index("routes/admin/events/index.tsx")]),
-    ]),
-    layout("routes/admin/event-categories-layout.tsx", [
-      ...prefix("event-categories", [
-        index("routes/admin/event-categories/index.tsx"),
-        route(
-          ":categoryId/tiers/:tierId",
-          "routes/admin/event-categories/tier.tsx",
+    route(
+      "classifieds",
+      "routes/admin/group-layout.tsx",
+      { id: "admin-classifieds" },
+      [
+        index("routes/admin/group-index.ts", { id: "admin-classifieds-index" }),
+        layout("routes/admin/classified-categories-layout.tsx", [
+          ...prefix("categories", [
+            index("routes/admin/classified-categories/index.tsx"),
+            route(":categoryId", "routes/admin/classified-categories/show.tsx"),
+          ]),
+        ]),
+        layout(
+          "routes/admin/users-layout.tsx",
+          { id: "admin-classified-reports-gate" },
+          [route("reports", "routes/admin/classified-reports.tsx")],
         ),
-        route(":categoryId", "routes/admin/event-categories/show.tsx"),
+      ],
+    ),
+    route("cms", "routes/admin/group-layout.tsx", { id: "admin-cms" }, [
+      index("routes/admin/group-index.ts", { id: "admin-cms-index" }),
+      layout("routes/admin/pages-layout.tsx", [
+        ...prefix("pages", [
+          index("routes/admin/pages/index.tsx"),
+          // Before ":pageId", which would take "new" as an id.
+          route("new", "routes/admin/pages/new.tsx"),
+          route(":pageId", "routes/admin/pages/show.tsx"),
+          route(":pageId/history", "routes/admin/pages/history.tsx"),
+          route(
+            ":pageId/history/:revisionId",
+            "routes/admin/pages/revision.tsx",
+          ),
+        ]),
+      ]),
+      layout("routes/admin/posts-layout.tsx", [
+        ...prefix("posts", [
+          index("routes/admin/posts/index.tsx"),
+          // Before ":postId", which would take "new" as an id.
+          route("new", "routes/admin/posts/new.tsx"),
+          route(":postId", "routes/admin/posts/show.tsx"),
+          route(":postId/history", "routes/admin/posts/history.tsx"),
+          route(
+            ":postId/history/:revisionId",
+            "routes/admin/posts/revision.tsx",
+          ),
+        ]),
+      ]),
+      layout("routes/admin/navigation-layout.tsx", [
+        ...prefix("navigation", [
+          index("routes/admin/navigation/index.tsx"),
+          // Before ":itemId", which would take "new" as an id.
+          route("new", "routes/admin/navigation/new.tsx"),
+          route(":itemId", "routes/admin/navigation/show.tsx"),
+        ]),
+      ]),
+      layout("routes/admin/terms-layout.tsx", [
+        ...prefix("terms", [
+          index("routes/admin/terms/index.tsx"),
+          // Before ":termId", which would take "new" as an id.
+          route("new", "routes/admin/terms/new.tsx"),
+          route(":termId", "routes/admin/terms/show.tsx"),
+        ]),
+      ]),
+      layout("routes/admin/banners-layout.tsx", [
+        ...prefix("banners", [
+          index("routes/admin/banners/index.tsx"),
+          route(":bannerId", "routes/admin/banners/show.tsx"),
+        ]),
       ]),
     ]),
-    layout("routes/admin/banners-layout.tsx", [
-      ...prefix("banners", [
-        index("routes/admin/banners/index.tsx"),
-        route(":bannerId", "routes/admin/banners/show.tsx"),
+    route("events", "routes/admin/group-layout.tsx", { id: "admin-events" }, [
+      // Standalone (series-less) events — series-backed events are managed
+      // from their series, under the "series" prefix below.
+      layout("routes/admin/events-layout.tsx", [
+        index("routes/admin/events/index.tsx"),
+      ]),
+      layout("routes/admin/series-layout.tsx", [
+        ...prefix("series", [index("routes/admin/series/index.tsx")]),
+      ]),
+      layout("routes/admin/event-categories-layout.tsx", [
+        ...prefix("categories", [
+          index("routes/admin/event-categories/index.tsx"),
+          route(
+            ":categoryId/tiers/:tierId",
+            "routes/admin/event-categories/tier.tsx",
+          ),
+          route(":categoryId", "routes/admin/event-categories/show.tsx"),
+        ]),
+      ]),
+      layout("routes/admin/coupons-layout.tsx", [
+        ...prefix("coupons", [
+          index("routes/admin/coupons/index.tsx"),
+          route(":couponId", "routes/admin/coupons/show.tsx"),
+        ]),
+      ]),
+      layout("routes/admin/users-layout.tsx", { id: "admin-comments-gate" }, [
+        route("comments", "routes/admin/comments.tsx"),
       ]),
     ]),
-    layout("routes/admin/posts-layout.tsx", [
-      ...prefix("posts", [
-        index("routes/admin/posts/index.tsx"),
-        // Before ":postId", which would take "new" as an id.
-        route("new", "routes/admin/posts/new.tsx"),
-        route(":postId", "routes/admin/posts/show.tsx"),
-        route(":postId/history", "routes/admin/posts/history.tsx"),
-        route(":postId/history/:revisionId", "routes/admin/posts/revision.tsx"),
-      ]),
-    ]),
-    layout("routes/admin/terms-layout.tsx", [
-      ...prefix("terms", [
-        index("routes/admin/terms/index.tsx"),
-        // Before ":termId", which would take "new" as an id.
-        route("new", "routes/admin/terms/new.tsx"),
-        route(":termId", "routes/admin/terms/show.tsx"),
-      ]),
-    ]),
-    layout("routes/admin/navigation-layout.tsx", [
-      ...prefix("navigation", [
-        index("routes/admin/navigation/index.tsx"),
-        // Before ":itemId", which would take "new" as an id.
-        route("new", "routes/admin/navigation/new.tsx"),
-        route(":itemId", "routes/admin/navigation/show.tsx"),
-      ]),
-    ]),
-    layout("routes/admin/pages-layout.tsx", [
-      ...prefix("pages", [
-        index("routes/admin/pages/index.tsx"),
-        // Before ":pageId", which would take "new" as an id.
-        route("new", "routes/admin/pages/new.tsx"),
-        route(":pageId", "routes/admin/pages/show.tsx"),
-        route(":pageId/history", "routes/admin/pages/history.tsx"),
-        route(":pageId/history/:revisionId", "routes/admin/pages/revision.tsx"),
-      ]),
-    ]),
-    layout("routes/admin/classified-categories-layout.tsx", [
-      ...prefix("classified-categories", [
-        index("routes/admin/classified-categories/index.tsx"),
-        route(":categoryId", "routes/admin/classified-categories/show.tsx"),
-      ]),
-    ]),
-    layout("routes/admin/coupons-layout.tsx", [
-      ...prefix("coupons", [
-        index("routes/admin/coupons/index.tsx"),
-        route(":couponId", "routes/admin/coupons/show.tsx"),
+    route("users", "routes/admin/group-layout.tsx", { id: "admin-users" }, [
+      layout("routes/admin/users-layout.tsx", [
+        index("routes/admin/users.tsx"),
+        route("message-reports", "routes/admin/message-reports.tsx"),
+        route(":userId", "routes/admin/user-detail.tsx"),
       ]),
     ]),
   ]),

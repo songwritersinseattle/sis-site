@@ -27,7 +27,7 @@ export async function action({ request }: Route.ActionArgs) {
       const name = formData.get("name") as string;
       const slug = slugify(name);
       const newCategory = await createCategory({ name, slug });
-      return redirect(`/admin/event-categories/${newCategory.id}`);
+      return redirect(`/admin/events/categories/${newCategory.id}`);
     }
     case "deleteCategory": {
       const id = Number(formData.get("id"));
@@ -124,7 +124,7 @@ export default function AdminEventCategories({
             {categories.map((category) => (
               <tr key={category.id} className="border-b border-gray-200">
                 <td className="py-2 pr-4">
-                  <TextLink to={`/admin/event-categories/${category.id}`}>
+                  <TextLink to={`/admin/events/categories/${category.id}`}>
                     {category.name}
                   </TextLink>
                 </td>

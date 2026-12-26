@@ -106,7 +106,7 @@ export default function SeriesDetail({ loaderData }: Route.ComponentProps) {
         performerCapacity={performerCapacity}
         actions={
           canManage ? (
-            <TextLink to={`/admin/series/${series.id}`}>
+            <TextLink to={`/admin/events/series/${series.id}`}>
               Manage this series
             </TextLink>
           ) : undefined

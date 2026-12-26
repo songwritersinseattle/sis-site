@@ -10,7 +10,7 @@ import { RevisionView } from "~/components/admin/RevisionView";
 type ViewData = Parameters<typeof RevisionView>[0]["data"];
 
 const viewData: ViewData = {
-  adminPath: "/admin/posts",
+  adminPath: "/admin/cms/posts",
   record: { id: 4, title: "Hello" },
   revision: {
     id: 9,
@@ -37,7 +37,7 @@ function renderView(
 ) {
   const Stub = createRoutesStub([
     {
-      path: "/admin/posts/4/history/9",
+      path: "/admin/cms/posts/4/history/9",
       Component: () => (
         <RevisionView noun="post" data={{ ...viewData, ...data }} />
       ),
@@ -47,7 +47,7 @@ function renderView(
       },
     },
   ]);
-  render(<Stub initialEntries={["/admin/posts/4/history/9"]} />);
+  render(<Stub initialEntries={["/admin/cms/posts/4/history/9"]} />);
   return restore;
 }
 
@@ -77,7 +77,7 @@ describe("RevisionView", () => {
       screen
         .getByRole("link", { name: "What restoring it would change" })
         .getAttribute("href"),
-    ).toBe("/admin/posts/4/history/9?compare=current");
+    ).toBe("/admin/cms/posts/4/history/9?compare=current");
   });
 
   it("restores through a confirmation", async () => {
@@ -127,7 +127,7 @@ describe("RevisionHistory", () => {
           <RevisionHistory
             noun="page"
             data={{
-              adminPath: "/admin/pages",
+              adminPath: "/admin/cms/pages",
               record: { id: 2, title: "About" },
               revisions: [
                 {
@@ -156,7 +156,7 @@ describe("RevisionHistory", () => {
     expect(rows).toHaveLength(3);
     expect(within(rows[1]).getByText("Current")).toBeTruthy();
     expect(within(rows[1]).getByRole("link").getAttribute("href")).toBe(
-      "/admin/pages/2/history/5",
+      "/admin/cms/pages/2/history/5",
     );
     expect(within(rows[2]).getByText(/Not recorded/)).toBeTruthy();
     expect(within(rows[2]).queryByText("Current")).toBeNull();

@@ -45,7 +45,7 @@ export function tierIdentityColumns<T extends TierIdentity>(
       header: "Name",
       render: (tier) => (
         <TextLink
-          to={`/admin/event-categories/${categoryId}/tiers/${getTierId(tier)}`}
+          to={`/admin/events/categories/${categoryId}/tiers/${getTierId(tier)}`}
         >
           {tier.name}
         </TextLink>

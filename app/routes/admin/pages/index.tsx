@@ -62,7 +62,7 @@ export default function AdminPages({ loaderData }: Route.ComponentProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-serif text-2xl font-bold">Pages</h2>
-        <TextLink to="/admin/pages/new">New page</TextLink>
+        <TextLink to="/admin/cms/pages/new">New page</TextLink>
       </div>
 
       {error && (
@@ -91,7 +91,7 @@ export default function AdminPages({ loaderData }: Route.ComponentProps) {
               {pages.map((page) => (
                 <tr key={page.id} className="border-b border-gray-200">
                   <td className="py-2 pr-4">
-                    <TextLink to={`/admin/pages/${page.id}`}>
+                    <TextLink to={`/admin/cms/pages/${page.id}`}>
                       {page.title}
                     </TextLink>
                   </td>

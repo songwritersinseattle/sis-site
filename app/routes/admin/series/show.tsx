@@ -73,7 +73,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const currentUser = context.get(userContext);
   if (!currentUser) {
     return redirect(
-      `/login?redirect=${encodeURIComponent(`/admin/series/${seriesId}`)}`,
+      `/login?redirect=${encodeURIComponent(`/admin/events/series/${seriesId}`)}`,
     );
   }
 
@@ -363,7 +363,7 @@ export default function AdminSeriesDetail({
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Event Series", to: "/admin/series" },
+          { label: "Event Series", to: "/admin/events/series" },
           { label: series.name },
         ]}
       />
