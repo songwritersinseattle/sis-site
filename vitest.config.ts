@@ -87,6 +87,10 @@ export default defineConfig({
         find: /^~\/lib\/auth\.server$/,
         replacement: path.resolve(import.meta.dirname, "app/test/auth"),
       },
+      {
+        find: /^~\/lib\/auth-client$/,
+        replacement: path.resolve(import.meta.dirname, "app/test/authClient"),
+      },
       { find: "~", replacement: path.resolve(import.meta.dirname, "app") },
     ],
   },

@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,7 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   setupDb,
   teardownDb,
@@ -17,25 +16,6 @@ import {
   stubDbTransactions,
   db,
 } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-const copyFails = vi.hoisted(() => ({ value: false }));
-vi.mock("~/lib/events/tiers.server", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("~/lib/events/tiers.server")>();
-  return {
-    ...actual,
-    copySeriesTierFieldsToEvent: (
-      ...args: Parameters<typeof actual.copySeriesTierFieldsToEvent>
-    ) => {
-      if (copyFails.value) throw new Error("copy failed");
-      return actual.copySeriesTierFieldsToEvent(...args);
-    },
-  };
-});
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { eventCategories, eventSeries, events } from "~/lib/db/schema";
 import {
@@ -53,9 +33,6 @@ beforeAll(async () => {
 });
 afterAll(teardownDb);
 beforeEach(resetDb);
-beforeEach(() => {
-  copyFails.value = false;
-});
 afterEach(rollbackDb);
 
 async function insertSeries() {
@@ -85,11 +62,13 @@ describe("createSeriesEvent", () => {
 
   it("leaves no event behind when copying the tier fields fails", async () => {
     const seriesId = await insertSeries();
-    copyFails.value = true;
+    // The copy is the last step, so take away the table it reads. The rename is
+    // undone with the rest of the test.
+    await db.execute(sql`ALTER TABLE series_tier_fields RENAME TO moved`);
 
     await expect(
       createSeriesEvent(seriesId, "2026-06-13", INFO),
-    ).rejects.toThrow("copy failed");
+    ).rejects.toThrow("series_tier_fields");
 
     const rows = await db
       .select()

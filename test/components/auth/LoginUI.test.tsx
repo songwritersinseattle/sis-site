@@ -1,72 +1,41 @@
 // @vitest-environment happy-dom
-import { vi, describe, it, expect, afterEach, beforeEach } from "vitest";
+import { vi, describe, it, expect, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
-import type { authClient } from "~/lib/auth-client";
-import type { refreshCachedCurrentUser } from "~/lib/client-user-api";
+import { authClient } from "~/test/authClient";
 import LoginUI from "~/components/auth/LoginUI";
 
 const {
-  mockSignInEmail,
-  mockSignInSocial,
-  mockSignInPasskey,
-  mockRefreshCachedCurrentUser,
-  mockBrowserSupportsWebAuthnAutofill,
-} = vi.hoisted(() => ({
-  mockSignInEmail: vi.fn<typeof authClient.signIn.email>(),
-  mockSignInSocial: vi.fn<typeof authClient.signIn.social>(),
-  mockSignInPasskey: vi.fn<typeof authClient.signIn.passkey>(),
-  mockRefreshCachedCurrentUser: vi.fn<typeof refreshCachedCurrentUser>(),
-  // Real detection always resolves false in happy-dom (no WebAuthn API), so
-  // this is mocked to let tests exercise the "browser supports it" path too.
-  mockBrowserSupportsWebAuthnAutofill: vi.fn<() => Promise<boolean>>(),
-}));
+  email: mockSignInEmail,
+  social: mockSignInSocial,
+  passkey: mockSignInPasskey,
+} = authClient.signIn;
 
-vi.mock("~/lib/auth-client", () => ({
-  authClient: {
-    signIn: {
-      email: mockSignInEmail,
-      social: mockSignInSocial,
-      passkey: mockSignInPasskey,
-    },
-  },
-}));
-
-vi.mock("~/lib/client-user-api", () => ({
-  refreshCachedCurrentUser: mockRefreshCachedCurrentUser,
-}));
-
-vi.mock("@simplewebauthn/browser", () => ({
-  browserSupportsWebAuthnAutofill: mockBrowserSupportsWebAuthnAutofill,
-}));
-
-afterEach(() => {
-  cleanup();
-  mockSignInEmail.mockReset();
-  mockSignInSocial.mockReset();
-  mockSignInPasskey.mockReset();
-  mockRefreshCachedCurrentUser.mockReset();
-  mockBrowserSupportsWebAuthnAutofill.mockReset();
-  vi.unstubAllGlobals();
-});
-
-// Every existing test assumes no silent autofill attempt happens — only the
-// tests that opt in below (via mockResolvedValue(true)) exercise that path.
-beforeEach(() => {
-  mockBrowserSupportsWebAuthnAutofill.mockResolvedValue(false);
-});
-
-const user = userEvent.setup();
-
-function stubProviderHintFetch(provider: string | null = null) {
+/** The real passkey detection asks the browser, which here has no WebAuthn. */
+function supportPasskeyAutofill() {
   vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ provider }),
+    "PublicKeyCredential",
+    Object.assign(function PublicKeyCredential() {}, {
+      isConditionalMediationAvailable: async () => true,
     }),
   );
 }
+
+/** Answers the requests the login page and the current-user cache make. */
+function stubFetch(providerHint: string | null = null) {
+  const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url) =>
+    Response.json(
+      url === "/api/current-user" ? { user: null } : { provider: providerHint },
+    ),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+afterEach(cleanup);
+
+const user = userEvent.setup();
 
 function renderPage(
   initialEntry: string,
@@ -104,7 +73,7 @@ async function fillAndSubmitCredentials() {
 describe("LoginUI", () => {
   it("navigates to the ?redirect= target after a successful email/password login", async () => {
     mockSignInEmail.mockResolvedValue({ error: null });
-    mockRefreshCachedCurrentUser.mockResolvedValue(null);
+    stubFetch();
     renderPage("/login?redirect=%2Fevents%2F1");
 
     await fillAndSubmitCredentials();
@@ -114,7 +83,7 @@ describe("LoginUI", () => {
 
   it("navigates home when no redirect param is present", async () => {
     mockSignInEmail.mockResolvedValue({ error: null });
-    mockRefreshCachedCurrentUser.mockResolvedValue(null);
+    stubFetch();
     renderPage("/login");
 
     await fillAndSubmitCredentials();
@@ -124,30 +93,30 @@ describe("LoginUI", () => {
 
   it("refreshes the cached current user before navigating away", async () => {
     mockSignInEmail.mockResolvedValue({ error: null });
-    mockRefreshCachedCurrentUser.mockResolvedValue(null);
+    const fetchMock = stubFetch();
     renderPage("/login");
 
     await fillAndSubmitCredentials();
 
     await screen.findByText("Home page");
-    expect(mockRefreshCachedCurrentUser).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/current-user");
   });
 
   it("does not navigate away when login fails", async () => {
     mockSignInEmail.mockResolvedValue({ error: { message: "Bad password" } });
-    stubProviderHintFetch(null);
+    const fetchMock = stubFetch();
     renderPage("/login?redirect=%2Fevents%2F1");
 
     await fillAndSubmitCredentials();
 
     expect(await screen.findByText("Bad password")).toBeInTheDocument();
     expect(screen.queryByText("Event page")).not.toBeInTheDocument();
-    expect(mockRefreshCachedCurrentUser).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/current-user");
   });
 
   it("shows a provider hint instead of the raw error when the email is registered via a social provider only", async () => {
     mockSignInEmail.mockResolvedValue({ error: { message: "Bad password" } });
-    stubProviderHintFetch("google");
+    stubFetch("google");
     renderPage("/login");
 
     await fillAndSubmitCredentials();
@@ -159,7 +128,7 @@ describe("LoginUI", () => {
 
   it("points an unclaimed account's owner at Forgot password instead of the raw error", async () => {
     mockSignInEmail.mockResolvedValue({ error: { message: "Bad password" } });
-    stubProviderHintFetch("unclaimed");
+    stubFetch("unclaimed");
     renderPage("/login");
 
     await fillAndSubmitCredentials();
@@ -231,7 +200,7 @@ describe("LoginUI", () => {
   it("navigates to the redirect target after a successful passkey login", async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockSignInPasskey.mockResolvedValue({ error: null } as any);
-    mockRefreshCachedCurrentUser.mockResolvedValue(null);
+    stubFetch();
     renderPage("/login?redirect=%2Fevents%2F1");
 
     await user.click(
@@ -272,10 +241,10 @@ describe("LoginUI", () => {
   });
 
   it("silently attempts a passkey autofill login on mount when the browser supports it, and navigates on success", async () => {
-    mockBrowserSupportsWebAuthnAutofill.mockResolvedValue(true);
+    supportPasskeyAutofill();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     mockSignInPasskey.mockResolvedValue({ error: null } as any);
-    mockRefreshCachedCurrentUser.mockResolvedValue(null);
+    stubFetch();
     renderPage("/login?redirect=%2Fevents%2F1");
 
     expect(await screen.findByText("Event page")).toBeInTheDocument();
@@ -290,7 +259,8 @@ describe("LoginUI", () => {
   });
 
   it("does not show an error or navigate when the silent autofill attempt finds no passkey", async () => {
-    mockBrowserSupportsWebAuthnAutofill.mockResolvedValue(true);
+    supportPasskeyAutofill();
+    const fetchMock = stubFetch();
     mockSignInPasskey.mockResolvedValue({
       error: { message: "No passkey found" },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -300,6 +270,6 @@ describe("LoginUI", () => {
     await screen.findByLabelText("Email");
     expect(mockSignInPasskey).toHaveBeenCalledWith({ autoFill: true });
     expect(screen.queryByText("No passkey found")).not.toBeInTheDocument();
-    expect(mockRefreshCachedCurrentUser).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

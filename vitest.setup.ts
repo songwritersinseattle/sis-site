@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, vi } from "vitest";
 import { auth } from "~/test/auth";
+import { resetAuthClient } from "~/test/authClient";
 import { resetEnv } from "~/test/env";
 import { queue } from "~/test/jobs";
 import { resetMail } from "~/test/mail";
@@ -24,6 +25,8 @@ beforeEach(resetStripe);
 // and queued jobs are recorded.
 beforeEach(() => auth.reset());
 beforeEach(queue.reset);
+// The browser's auth client is a double (~/test/authClient).
+beforeEach(resetAuthClient);
 
 // Sentry isn't initialised under test, so every call is a no-op anyway, but
 // importing the SDK to find that out cost about 150ms in each of the files

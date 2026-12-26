@@ -1,7 +1,6 @@
 import { recurrenceColumnsFor } from "~/test/recurrence";
 import { stripeClient } from "~/test/stripe";
 import {
-  vi,
   describe,
   it,
   expect,
@@ -27,14 +26,6 @@ const createRefund = stripeClient.refunds.create;
 beforeEach(() => {
   createRefund.mockImplementation(async () => ({ id: "re_test_1" }));
 });
-
-vi.mock("~/lib/events/schedule", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/lib/events/schedule")>()),
-  describeRRule: () => "every month on 2nd Saturday",
-  mergeScheduleWithEvents: () => [],
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import {
   eventSeries,

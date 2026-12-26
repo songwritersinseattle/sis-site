@@ -28,7 +28,7 @@ Test `loader` and `action` functions in isolation by mocking their dependencies.
 
 - Don't mock what works as it is. A mock makes the file isolated (above), so reach for one only to replace something that would hit the network or that the test asserts on.
   - `react-router` loads fine in Node: use the real `redirect` (it returns a `Response`) and context objects.
-  - `~/lib/db`, `~/lib/env`, `~/lib/storage.server`, `~/lib/mail.server`, `~/lib/stripe.server` and `~/lib/auth.server` are already aliased to test doubles in `vitest.config.ts` (see below).
+  - `~/lib/db`, `~/lib/env`, `~/lib/storage.server`, `~/lib/mail.server`, `~/lib/stripe.server`, `~/lib/auth.server` and `~/lib/auth-client` are already aliased to test doubles in `vitest.config.ts` (see below).
   - Importing a component doesn't require stubbing it.
 - Put the real `userContext` / `manageEventContext` objects in the args' `context` as keys (e.g. `new Map([[userContext, user]])`).
 - Cast args to `any` via a `makeArgs()` helper to avoid supplying unused route fields
@@ -100,6 +100,16 @@ auth.api.changePassword.mockResolvedValue(result);
 ```
 
 Every `auth.api` method but `getSession`, and `auth.handler`, rejects until a test gives it a result. `getUserWithRoles` is real, so insert the user and roles it should find.
+
+In the browser, `~/lib/auth-client` is aliased to a double (`app/test/authClient.ts`), since the real client builds its methods on the fly and they can't be spied on:
+
+```ts
+import { authClient } from "~/test/authClient";
+
+authClient.signIn.email.mockResolvedValue({ error: null });
+```
+
+For other browser APIs, run the real code and stub what it reaches: `vi.stubGlobal("fetch", ...)` for requests, or `PublicKeyCredential` for passkey support.
 
 ## Component tests for rendered UI (`.component.test.tsx`)
 
