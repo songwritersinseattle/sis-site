@@ -126,12 +126,14 @@ function LoggedOutPrompt({
 }: Pick<Route.ComponentProps["loaderData"], "categories">) {
   return (
     <div className="space-y-6">
-      <Box variant="secondary" className="space-y-2">
-        <p>
-          Classified ads are for members.{" "}
-          <TextLink to="/login?redirect=%2Fclassifieds">Log in</TextLink> to
-          browse and post them.
-        </p>
+      <Box variant="secondary">
+        <div className="space-y-2">
+          <p>
+            Classified ads are for members.{" "}
+            <TextLink to="/login?redirect=%2Fclassifieds">Log in</TextLink> to
+            browse and post them.
+          </p>
+        </div>
       </Box>
       {categories.length > 0 && (
         <ul className="list-none p-0 space-y-1">
