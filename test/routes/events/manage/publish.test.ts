@@ -13,17 +13,6 @@ import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 
 // ── module mocks ──────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-
-vi.mock("~/lib/events/manageEventContext", () => ({
-  manageEventContext: { _key: "manageEvent" },
-}));
-
 const enqueueEventAnnouncement = vi
   .fn<(eventId: number) => Promise<void>>()
   .mockResolvedValue(undefined);

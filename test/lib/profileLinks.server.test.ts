@@ -6,7 +6,6 @@ import {
   describe,
   expect,
   it,
-  vi,
 } from "vitest";
 import {
   db,
@@ -19,8 +18,6 @@ import {
 import { user } from "~/lib/db/schema";
 import { getProfileLinks, profileLinksAction } from "~/lib/profileLinks.server";
 import { deleteUser } from "~/lib/users.server";
-
-vi.mock("~/lib/db", async () => await import("~/test/db"));
 
 beforeAll(async () => {
   await setupDb();

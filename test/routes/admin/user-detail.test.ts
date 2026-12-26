@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -19,22 +18,6 @@ import {
   stubDbTransactions,
   db,
 } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Form: () => null,
-  Link: () => null,
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-
-// ── imports that need mocks to be registered first ────────────────────────────
 
 import {
   user as userTable,

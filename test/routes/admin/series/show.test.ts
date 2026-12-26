@@ -24,27 +24,11 @@ import {
 
 // ── module mocks ──────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Link: () => null,
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
 const createRefund = vi.hoisted(() =>
   vi.fn<() => Promise<{ id: string }>>(async () => ({ id: "re_test_1" })),
 );
 vi.mock("~/lib/stripe.server", () => ({
   getStripeClient: () => ({ refunds: { create: createRefund } }),
-}));
-
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-  abilityContext: { _key: "ability" },
 }));
 
 vi.mock("~/lib/events/schedule", async (importOriginal) => ({

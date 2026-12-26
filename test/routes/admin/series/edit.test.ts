@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -12,25 +11,6 @@ import { readDbContext } from "~/lib/db-context";
 import { action, loader } from "~/routes/admin/series/edit";
 import { userContext } from "~/lib/auth-context";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Link: () => null,
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-  abilityContext: { _key: "ability" },
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import {
   capabilityGrants,

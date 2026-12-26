@@ -1,14 +1,6 @@
-import { vi, describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import { userContext } from "~/lib/auth-context";
 import { loader } from "~/routes/my-account/payments";
-
-vi.mock("react-router", () => ({
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
 
 // ── db setup ─────────────────────────────────────────────────────────────────
 

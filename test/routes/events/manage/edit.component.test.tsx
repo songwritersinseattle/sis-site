@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
-import { vi, describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import EditTab from "~/routes/events/manage/edit";
 import { eventTimes } from "~/test/events";
-
-vi.mock("~/lib/db", () => ({ db: {} }));
 
 afterEach(cleanup);
 

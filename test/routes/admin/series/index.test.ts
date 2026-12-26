@@ -21,11 +21,6 @@ import {
 } from "~/test/db";
 import { eventCategories, eventSeries } from "~/lib/db/schema";
 
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  redirect: (url: string) => ({ redirected: url }),
-}));
-
 // acceptPerformerRequestAndNotify/rejectPerformerRequestAndNotify
 // (applicationNotifications.server.ts) pull in emails.server.ts's
 // env-validated mail transport — mocked so this file doesn't need real
