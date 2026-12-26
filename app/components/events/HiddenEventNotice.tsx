@@ -9,18 +9,20 @@ import { TextLink } from "../ui/TextLink";
  */
 export function HiddenEventNotice({ eventId }: { eventId: number }) {
   return (
-    <Box variant="warning" className="flex items-start gap-3">
-      <EyeNoneIcon
-        aria-hidden
-        className="mt-0.5 h-5 w-5 shrink-0 text-yellow-700"
-      />
-      <p>
-        <strong>This event is hidden.</strong> Only you and other hosts and
-        admins can see it; it isn&rsquo;t on the public site yet.{" "}
-        <TextLink to={`/events/${eventId}/manage/publish`}>
-          Publish this event
-        </TextLink>
-      </p>
+    <Box variant="warning">
+      <div className="flex items-start gap-3">
+        <EyeNoneIcon
+          aria-hidden
+          className="mt-0.5 h-5 w-5 shrink-0 text-yellow-700"
+        />
+        <p>
+          <strong>This event is hidden.</strong> Only you and other hosts and
+          admins can see it; it isn&rsquo;t on the public site yet.{" "}
+          <TextLink to={`/events/${eventId}/manage/publish`}>
+            Publish this event
+          </TextLink>
+        </p>
+      </div>
     </Box>
   );
 }

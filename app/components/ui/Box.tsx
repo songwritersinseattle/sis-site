@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type BoxProps = ComponentProps<"div"> & {
   variant?: "default" | "secondary" | "danger" | "warning";
@@ -9,6 +9,7 @@ type BoxProps = ComponentProps<"div"> & {
    * placeholder when absent, since not every Box is event-shaped.
    */
   imageUrl?: string | null;
+  footer?: ReactNode;
 };
 
 export function Box({ variant = "default", imageUrl, ...props }: BoxProps) {
@@ -19,20 +20,18 @@ export function Box({ variant = "default", imageUrl, ...props }: BoxProps) {
     "border border-gray-400 bg-gray-100": variant === "secondary",
   };
 
-  if (!imageUrl) {
-    return (
-      <div {...props} className={clsx("p-4", borderClasses, props.className)} />
-    );
-  }
-
-  const { children, className, ...rest } = props;
+  const { children, className, footer, ...rest } = props;
   return (
-    <div
-      {...rest}
-      className={clsx("overflow-hidden", borderClasses, className)}
-    >
-      <img src={imageUrl} alt="" className="w-full h-48 sm:h-64 object-cover" />
+    <div {...rest} className={clsx(borderClasses, className)}>
+      {imageUrl && (
+        <img
+          src={imageUrl}
+          alt=""
+          className="w-full h-48 sm:h-64 object-cover"
+        />
+      )}
       <div className="p-4">{children}</div>
+      {footer}
     </div>
   );
 }

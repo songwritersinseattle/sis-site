@@ -44,15 +44,17 @@ export default function HomeCtaCards({ loggedIn }: Props) {
   return (
     <section className="mb-16 grid gap-6 sm:grid-cols-3">
       {visibleCards.map((card) => (
-        <Box key={card.title} variant="secondary" className="flex flex-col">
-          <Heading3 className="mb-2">{card.title}</Heading3>
-          <p className="grow mb-4 text-sm">{card.body}</p>
-          <Link
-            to={card.href}
-            className="bg-almost-black text-white rounded-full px-6 py-2 text-center font-semibold hover:bg-gray-700 transition-colors"
-          >
-            {card.cta}
-          </Link>
+        <Box key={card.title} variant="secondary" className="grid">
+          <div className="flex h-full flex-col">
+            <Heading3 className="mb-2">{card.title}</Heading3>
+            <p className="grow mb-4 text-sm">{card.body}</p>
+            <Link
+              to={card.href}
+              className="bg-almost-black text-white rounded-full px-6 py-2 text-center font-semibold hover:bg-gray-700 transition-colors"
+            >
+              {card.cta}
+            </Link>
+          </div>
         </Box>
       ))}
     </section>

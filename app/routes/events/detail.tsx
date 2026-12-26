@@ -3,7 +3,7 @@ import { eventLocalSchedule } from "~/lib/events/eventTime";
 import { useEffect, useRef, useState } from "react";
 import { useWhenChanged } from "~/lib/hooks/useWhenChanged";
 import { Dialog } from "radix-ui";
-import { Cross1Icon } from "@radix-ui/react-icons";
+import { Cross1Icon, ClockIcon } from "@radix-ui/react-icons";
 import { hasEnded } from "~/lib/events/eventClock";
 import {
   redirect,
@@ -92,7 +92,7 @@ import {
 import { Markdown } from "~/components/ui/Markdown";
 import { Heading1, Heading2 } from "~/components/ui/Typography";
 import { Box } from "~/components/ui/Box";
-import { Button } from "~/components/ui/Button";
+import { Button, ButtonLink } from "~/components/ui/Button";
 import AddToCalendarButtons from "~/components/events/AddToCalendarButtons";
 import EventApplyForm from "~/components/TierApplicationForm/EventApplyForm";
 import { PendingApplicationPanel } from "~/components/events/PendingApplicationPanel";
@@ -1211,7 +1211,29 @@ export default function EventDetail({ loaderData }: Route.ComponentProps) {
     <div className="max-w-2xl space-y-8">
       {!event.isPublic && <HiddenEventNotice eventId={event.id} />}
       <div>
-        <Box imageUrl={bannerUrl}>
+        <Box
+          imageUrl={bannerUrl}
+          footer={
+            canManage && (
+              <div className="p-2 bg-sis-red flex justify-end gap-2">
+                <ButtonLink
+                  to={`/events/${event.id}/manage`}
+                  size="sm"
+                  variant="gold"
+                >
+                  Edit
+                </ButtonLink>
+                <ButtonLink
+                  to={`/events/${event.id}/manage/check-in`}
+                  size="sm"
+                  variant="gold"
+                >
+                  Check-in
+                </ButtonLink>
+              </div>
+            )
+          }
+        >
           <Heading1>
             {title} {statusBadge}
           </Heading1>
@@ -1231,13 +1253,6 @@ export default function EventDetail({ loaderData }: Route.ComponentProps) {
               <TextLink to={`/series/${seriesLink.slug}`}>
                 Part of the {seriesLink.seriesName}{" "}
                 {seriesLink.categoryName.toLowerCase()} series
-              </TextLink>
-            </p>
-          )}
-          {canManage && (
-            <p className="mt-1">
-              <TextLink to={`/events/${event.id}/manage`}>
-                Manage this event
               </TextLink>
             </p>
           )}
@@ -1271,10 +1286,18 @@ export default function EventDetail({ loaderData }: Route.ComponentProps) {
             ))}
         </div>
         {hasHappened && (
-          <p className="mt-4 text-gray-600">
-            This event has already taken place.{" "}
-            <TextLink to="/events/upcoming">See upcoming events</TextLink>
-          </p>
+          <Box variant="warning">
+            <div className="flex items-start gap-3">
+              <ClockIcon
+                aria-hidden
+                className="mt-0.5 h-5 w-5 shrink-0 text-yellow-700"
+              />
+              <p>
+                This event has already taken place.{" "}
+                <TextLink to="/events/upcoming">See upcoming events</TextLink>
+              </p>
+            </div>
+          </Box>
         )}
       </div>
 

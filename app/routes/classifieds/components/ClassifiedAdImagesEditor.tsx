@@ -129,75 +129,78 @@ export function ClassifiedAdImagesEditor({ images }: { images: Photo[] }) {
   }
 
   return (
-    <Box className="space-y-3">
-      <h2 className="font-serif text-xl font-bold">Photos</h2>
-      <p className="text-sm text-gray-600">
-        Up to {PHOTOS.max} photos, {describeBytes(PHOTOS.maxBytes)} each. The
-        first is the one shown in the listing; drag to reorder.
-      </p>
-
-      {photos.length > 0 && (
-        <DragDropProvider
-          onDragEnd={(event) => {
-            if (event.canceled) return;
-            const ids = photos.map((p) => p.id);
-            const reordered = move(ids, event);
-            if (reordered.some((id, i) => id !== ids[i])) saveOrder(reordered);
-          }}
-        >
-          <ul className="flex flex-wrap gap-4 list-none p-0">
-            {photos.map((photo, index) => (
-              <PhotoTile
-                key={photo.id}
-                photo={photo}
-                index={index}
-                total={photos.length}
-                onRemove={setRemoving}
-              />
-            ))}
-          </ul>
-        </DragDropProvider>
-      )}
-
-      {full ? (
+    <Box>
+      <div className="space-y-3">
+        <h2 className="font-serif text-xl font-bold">Photos</h2>
         <p className="text-sm text-gray-600">
-          This ad has the most photos it can. Remove one to add another.
+          Up to {PHOTOS.max} photos, {describeBytes(PHOTOS.maxBytes)} each. The
+          first is the one shown in the listing; drag to reorder.
         </p>
-      ) : (
-        <div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={imageAccept(PHOTOS.contentTypes)}
-            onChange={handleFile}
-            disabled={busy}
-            aria-label="Add a photo"
-            className="text-sm"
-          />
-          {busy && <p className="text-sm text-gray-500 mt-1">Uploading…</p>}
-        </div>
-      )}
 
-      {(uploadError ?? serverError) && (
-        <p role="alert" className="text-sm text-red-600">
-          {uploadError ?? serverError}
-        </p>
-      )}
+        {photos.length > 0 && (
+          <DragDropProvider
+            onDragEnd={(event) => {
+              if (event.canceled) return;
+              const ids = photos.map((p) => p.id);
+              const reordered = move(ids, event);
+              if (reordered.some((id, i) => id !== ids[i]))
+                saveOrder(reordered);
+            }}
+          >
+            <ul className="flex flex-wrap gap-4 list-none p-0">
+              {photos.map((photo, index) => (
+                <PhotoTile
+                  key={photo.id}
+                  photo={photo}
+                  index={index}
+                  total={photos.length}
+                  onRemove={setRemoving}
+                />
+              ))}
+            </ul>
+          </DragDropProvider>
+        )}
 
-      <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={(open) => !open && setRemoving(null)}
-        title="Remove this photo?"
-        description="The photo is deleted from the ad."
-        confirmLabel="Remove"
-        destructive
-        onConfirm={async () => {
-          await removeFetcher.submit(
-            { _action: "removeImage", imageId: String(removing!.id) },
-            { method: "post" },
-          );
-        }}
-      />
+        {full ? (
+          <p className="text-sm text-gray-600">
+            This ad has the most photos it can. Remove one to add another.
+          </p>
+        ) : (
+          <div>
+            <input
+              ref={inputRef}
+              type="file"
+              accept={imageAccept(PHOTOS.contentTypes)}
+              onChange={handleFile}
+              disabled={busy}
+              aria-label="Add a photo"
+              className="text-sm"
+            />
+            {busy && <p className="text-sm text-gray-500 mt-1">Uploading…</p>}
+          </div>
+        )}
+
+        {(uploadError ?? serverError) && (
+          <p role="alert" className="text-sm text-red-600">
+            {uploadError ?? serverError}
+          </p>
+        )}
+
+        <ConfirmDialog
+          open={removing !== null}
+          onOpenChange={(open) => !open && setRemoving(null)}
+          title="Remove this photo?"
+          description="The photo is deleted from the ad."
+          confirmLabel="Remove"
+          destructive
+          onConfirm={async () => {
+            await removeFetcher.submit(
+              { _action: "removeImage", imageId: String(removing!.id) },
+              { method: "post" },
+            );
+          }}
+        />
+      </div>
     </Box>
   );
 }

@@ -1,5 +1,4 @@
 import { Cross2Icon, ExclamationTriangleIcon } from "@radix-ui/react-icons";
-import clsx from "clsx";
 import type { ReactNode } from "react";
 import { useFetcher } from "react-router";
 import { Box } from "~/components/ui/Box";
@@ -22,23 +21,24 @@ export function BannerBox({
   className?: string;
 }) {
   return (
-    <Box
-      variant={BOX_VARIANT[banner.variant]}
-      className={clsx("flex items-start gap-3", className)}
-    >
-      {banner.variant === "warning" && (
-        <ExclamationTriangleIcon
-          aria-hidden
-          className="mt-0.5 h-10 w-10 shrink-0 text-yellow-700"
-        />
-      )}
-      <div className="min-w-0 flex-1">
-        {banner.title && (
-          <h2 className="font-serif text-2xl font-bold mb-4">{banner.title}</h2>
+    <Box variant={BOX_VARIANT[banner.variant]} className={className}>
+      <div className="flex items-start gap-3">
+        {banner.variant === "warning" && (
+          <ExclamationTriangleIcon
+            aria-hidden
+            className="mt-0.5 h-10 w-10 shrink-0 text-yellow-700"
+          />
         )}
-        <Markdown content={banner.body} />
+        <div className="min-w-0 flex-1">
+          {banner.title && (
+            <h2 className="font-serif text-2xl font-bold mb-4">
+              {banner.title}
+            </h2>
+          )}
+          <Markdown content={banner.body} />
+        </div>
+        {action}
       </div>
-      {action}
     </Box>
   );
 }

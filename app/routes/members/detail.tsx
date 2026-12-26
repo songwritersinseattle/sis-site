@@ -58,17 +58,19 @@ export default function MemberProfile({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <Box className="mb-6 flex gap-4 items-start">
-        {profile.image && (
-          <img
-            src={profile.image}
-            alt=""
-            className="w-24 h-24 rounded-full object-cover shrink-0"
-          />
-        )}
-        <div>
-          <Heading2>{profile.name}</Heading2>
-          {profile.bio && <Markdown content={profile.bio} className="mt-2" />}
+      <Box className="mb-6">
+        <div className="flex gap-4 items-start">
+          {profile.image && (
+            <img
+              src={profile.image}
+              alt=""
+              className="w-24 h-24 rounded-full object-cover shrink-0"
+            />
+          )}
+          <div>
+            <Heading2>{profile.name}</Heading2>
+            {profile.bio && <Markdown content={profile.bio} className="mt-2" />}
+          </div>
         </div>
       </Box>
 
