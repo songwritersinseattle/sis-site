@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { fakeDirectUploads } from "@ballast-js/attachments/client/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
@@ -6,14 +7,6 @@ import { DOMSerializer } from "prosemirror-model";
 import { describe, expect, it, vi } from "vitest";
 import { markdownEditorSchema } from "~/lib/markdownEditorSchema";
 import { PageForm } from "~/routes/admin/pages/components/PageForm";
-
-vi.mock("@ballast-js/attachments/client", () => ({
-  directUpload: vi.fn<() => Promise<number>>().mockResolvedValue(7),
-}));
-vi.mock("@ballast-js/attachments/client/images", () => ({
-  imageAccept: () => "image/*",
-  prepareImageUpload: (file: File) => Promise.resolve(file),
-}));
 
 const saved = vi.fn<() => null>(() => null);
 
@@ -83,14 +76,14 @@ describe("MarkdownEditorField rich text", () => {
       .mockResolvedValue(
         Response.json({ url: "https://bucket.example/uploads/a.jpg" }),
       );
+    // Made after the spy, which answers the requests that aren't the upload's.
+    const uploads = fakeDirectUploads();
     const user = userEvent.setup();
     renderEditor("Hello");
 
     await user.click(await screen.findByTitle("Upload an image"));
-    await user.upload(
-      screen.getByLabelText("Image file"),
-      new File(["x"], "a.jpg", { type: "image/jpeg" }),
-    );
+    const file = new File(["x"], "a.jpg", { type: "image/jpeg" });
+    await user.upload(screen.getByLabelText("Image file"), file);
     await user.type(screen.getByLabelText("Description (alt text)"), "Todd");
     await user.click(screen.getByRole("button", { name: "Insert" }));
 
@@ -99,6 +92,7 @@ describe("MarkdownEditorField rich text", () => {
       "https://bucket.example/uploads/a.jpg",
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(uploads.files).toEqual([file]);
     expect(saved).not.toHaveBeenCalled();
     fetchMock.mockRestore();
   });

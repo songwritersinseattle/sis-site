@@ -6,11 +6,6 @@ import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import LoginUI from "~/components/auth/LoginUI";
 
-vi.mock("~/lib/auth-client", () => ({ authClient: { signIn: {} } }));
-vi.mock("@simplewebauthn/browser", () => ({
-  browserSupportsWebAuthnAutofill: async () => false,
-}));
-
 const Stub = createRoutesStub([
   {
     path: "/login",

@@ -83,6 +83,10 @@ export default defineConfig({
         find: /^~\/lib\/stripe\.server$/,
         replacement: path.resolve(import.meta.dirname, "app/test/stripe"),
       },
+      {
+        find: /^~\/lib\/auth\.server$/,
+        replacement: path.resolve(import.meta.dirname, "app/test/auth"),
+      },
       { find: "~", replacement: path.resolve(import.meta.dirname, "app") },
     ],
   },

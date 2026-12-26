@@ -1,15 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { recordingProducer } from "~/test/jobs";
+import { queue } from "~/test/jobs";
 import { env } from "~/lib/env";
 import { userContext } from "~/lib/auth-context";
-import { loader, action as routeAction } from "~/routes/my-account/profile";
+import { loader, action } from "~/routes/my-account/profile";
 
-const { perform, watch, queued } = recordingProducer();
-// Every call to the action is watched for the jobs it queues.
-const action = (args: Parameters<typeof routeAction>[0]) =>
-  watch(() => routeAction(args));
 beforeEach(() => {
-  perform.mockClear();
   env.LISTMONK_URL = "https://listmonk.example.com";
   env.LISTMONK_API_USER = "api";
   env.LISTMONK_API_KEY = "key";
@@ -150,7 +145,7 @@ describe("my-account/profile action — updateProfile", () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
 
-    expect(queued()).toContainEqual({
+    expect(queue.queued).toContainEqual({
       jobName: "syncListmonkSubscriber",
       payload: {
         email: "alice@example.com",
@@ -244,7 +239,7 @@ describe("my-account/profile action — updateMailingListPreference", () => {
     });
     expect(updated?.mailingListOptIn).toBe(true);
 
-    expect(queued()).toContainEqual({
+    expect(queue.queued).toContainEqual({
       jobName: "syncListmonkSubscriber",
       payload: {
         email: "alice@example.com",

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, vi } from "vitest";
+import { auth } from "~/test/auth";
 import { resetEnv } from "~/test/env";
+import { queue } from "~/test/jobs";
 import { resetMail } from "~/test/mail";
 import { resetStorage } from "~/test/storage";
 import { resetStripe } from "~/test/stripe";
@@ -18,6 +20,10 @@ beforeEach(resetStorage);
 // is a double (~/lib/stripe.server is aliased to ~/test/stripe).
 beforeEach(resetMail);
 beforeEach(resetStripe);
+// Better Auth is a fake, signed out (~/lib/auth.server is aliased to ~/test/auth),
+// and queued jobs are recorded.
+beforeEach(() => auth.reset());
+beforeEach(queue.reset);
 
 // Sentry isn't initialised under test, so every call is a no-op anyway, but
 // importing the SDK to find that out cost about 150ms in each of the files

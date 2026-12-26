@@ -1,27 +1,15 @@
 import { vi, describe, it, expect } from "vitest";
 import { readDbContext } from "~/lib/db-context";
 import { APIError } from "better-auth";
-import { auth } from "~/lib/auth.server";
+import { auth } from "~/test/auth";
 import { userContext } from "~/lib/auth-context";
 import { loader, action } from "~/routes/my-account/security";
 
-vi.mock("~/lib/auth.server", () => ({
-  auth: {
-    api: {
-      setPassword: vi.fn<typeof auth.api.setPassword>(),
-      changePassword: vi.fn<typeof auth.api.changePassword>(),
-      changeEmail: vi.fn<typeof auth.api.changeEmail>(),
-      listPasskeys: vi.fn<typeof auth.api.listPasskeys>(),
-      deletePasskey: vi.fn<typeof auth.api.deletePasskey>(),
-    },
-  },
-}));
-
-const mockSetPassword = vi.mocked(auth.api.setPassword);
-const mockChangePassword = vi.mocked(auth.api.changePassword);
-const mockChangeEmail = vi.mocked(auth.api.changeEmail);
-const mockListPasskeys = vi.mocked(auth.api.listPasskeys);
-const mockDeletePasskey = vi.mocked(auth.api.deletePasskey);
+const mockSetPassword = auth.api.setPassword;
+const mockChangePassword = auth.api.changePassword;
+const mockChangeEmail = auth.api.changeEmail;
+const mockListPasskeys = auth.api.listPasskeys;
+const mockDeletePasskey = auth.api.deletePasskey;
 
 // ── db setup ─────────────────────────────────────────────────────────────────
 
