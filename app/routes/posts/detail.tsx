@@ -1,3 +1,4 @@
+import { AdminTitleBox } from "~/components/AdminTitleBox";
 import { PostContent } from "~/components/PostContent";
 import { readDbContext } from "~/lib/db-context";
 import { pageMeta } from "~/lib/pageMeta";
@@ -36,5 +37,16 @@ export function meta({ loaderData, location }: Route.MetaArgs) {
 }
 
 export default function PostDetail({ loaderData }: Route.ComponentProps) {
-  return <PostContent post={loaderData.post} />;
+  const { post } = loaderData;
+
+  return (
+    <>
+      <AdminTitleBox
+        type="Post"
+        title={post.title}
+        adminPath={`/admin/cms/posts/${post.id}`}
+      />
+      <PostContent post={post} />
+    </>
+  );
 }

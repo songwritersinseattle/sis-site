@@ -1,6 +1,6 @@
 import { ButtonLink } from "~/components/ui/Button";
 
-/** The row of management buttons along the bottom of an event or series box. */
+/** The row of management buttons along the bottom of a box. */
 export function AdminFooter({
   links,
 }: {

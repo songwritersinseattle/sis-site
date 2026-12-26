@@ -1,3 +1,4 @@
+import { AdminTitleBox } from "~/components/AdminTitleBox";
 import { PageContent } from "~/components/PageContent";
 import { readDbContext } from "~/lib/db-context";
 import { getPublishedPage } from "~/lib/pages.server";
@@ -26,5 +27,16 @@ export function meta({ loaderData, location }: Route.MetaArgs) {
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  return <PageContent page={loaderData.page} />;
+  const { page } = loaderData;
+
+  return (
+    <>
+      <AdminTitleBox
+        type="Page"
+        title={page.title}
+        adminPath={`/admin/cms/pages/${page.id}`}
+      />
+      <PageContent page={page} />
+    </>
+  );
 }

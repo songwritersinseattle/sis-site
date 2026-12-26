@@ -41,7 +41,7 @@ import {
 import { assertCanOne } from "~/lib/ability.server";
 import { Route } from "./+types/show";
 import SeriesInfoBox from "~/components/events/SeriesInfoBox";
-import { AdminFooter } from "~/components/events/AdminFooter";
+import { AdminFooter } from "~/components/AdminFooter";
 import EventCategoryBadge from "~/components/events/EventCategoryBadge";
 import { mergeSeriesAndEvent } from "~/lib/events/effectiveEventInfo";
 import {

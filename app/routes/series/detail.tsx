@@ -6,7 +6,7 @@ import { getSeriesBannerUrls } from "~/lib/events/banners.server";
 import { getSeriesHosts } from "~/lib/events/hosts.server";
 import { getSeriesAbility } from "~/lib/events/eventAbility.server";
 import SeriesInfoBox from "~/components/events/SeriesInfoBox";
-import { AdminFooter } from "~/components/events/AdminFooter";
+import { AdminFooter } from "~/components/AdminFooter";
 import { mergeSeriesAndEvent } from "~/lib/events/effectiveEventInfo";
 import { getSeriesPerformerCapacity } from "~/lib/events/tierSettings.server";
 import { omitOnlineDetails } from "~/lib/events/onlineDetails";

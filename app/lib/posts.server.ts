@@ -87,11 +87,12 @@ export async function listPublishedPosts(
 export async function getPublishedPost(
   db: ReadDb,
   slug: string,
-): Promise<PublishedPost | undefined> {
+): Promise<(PublishedPost & { id: number }) | undefined> {
   const row = await findPublishedPostBySlug(db, slug);
   if (!row) return undefined;
 
   return {
+    id: row.id,
     slug: row.slug,
     title: row.title,
     publishedAt: row.publishedAt!,
