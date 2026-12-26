@@ -11,15 +11,7 @@ import {
 } from "vitest";
 import { readDbContext } from "~/lib/db-context";
 import { loader } from "~/routes/series/detail";
-import {
-  setupDb,
-  teardownDb,
-  resetDb,
-  rollbackDb,
-  db,
-  insertTestUser,
-} from "~/test/db";
-import { getUpcomingDates } from "~/lib/events/schedule";
+import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 
 // ── module mocks ──────────────────────────────────────────────────────────────
 
@@ -38,16 +30,11 @@ import {
   eventSeries,
   eventCategories,
   registrationTiers,
-  registrationRequests,
-  registrations,
   seriesTierDefaults,
-  eventTierSettings,
-  events,
   user,
 } from "~/lib/db/schema";
 import { userContext } from "~/lib/auth-context";
 import { addSeriesHostByEmail } from "~/lib/events/hosts.server";
-import { eventTimes } from "~/test/events";
 
 // ── test database lifecycle ───────────────────────────────────────────────────
 
@@ -158,29 +145,6 @@ async function insertPerformerTier(seriesId: number) {
     .onConflictDoNothing();
 }
 
-async function insertEvent(seriesId: number, originalDate: string) {
-  const [event] = await db
-    .insert(events)
-    .values({
-      seriesId,
-      originalDate,
-      ...eventTimes({
-        date: originalDate,
-        startTime: "19:00:00",
-        endTime: "21:00:00",
-      }),
-      status: "scheduled",
-      // This file's tests are all about a public series' own detail page
-      // listing its dates, so this fixture defaults to public rather than
-      // relying on the events table's own default (hidden, #296 follow-up).
-      isPublic: true,
-    })
-    .returning();
-  return event;
-}
-
-const [FUTURE_RRULE_DATE] = getUpcomingDates("FREQ=MONTHLY;BYDAY=2SA", 1);
-
 // ── loader ────────────────────────────────────────────────────────────────────
 
 describe("series/detail loader", () => {
@@ -220,61 +184,6 @@ describe("series/detail loader", () => {
     expect(result.seriesCategoryFields[0].slug).toBe("ageRestriction");
   });
 
-  it("includes upcoming dates for a showcase-category series", async () => {
-    await insertShowcaseSeries("couth-buzzard");
-
-    const result = await loadOrThrow("couth-buzzard");
-
-    expect(result.showcaseSeriesData).not.toBeNull();
-    expect(result.showcaseSeriesData!.upcomingDates).toEqual([]);
-  });
-
-  it("only lists dates with a materialized event", async () => {
-    const seriesId = await insertShowcaseSeries("couth-buzzard");
-    await insertEvent(seriesId, FUTURE_RRULE_DATE);
-
-    const result = await loadOrThrow("couth-buzzard");
-
-    expect(result.showcaseSeriesData!.upcomingDates).toHaveLength(1);
-    expect(result.showcaseSeriesData!.upcomingDates[0].originalDate).toBe(
-      FUTURE_RRULE_DATE,
-    );
-  });
-
-  it("flags a date as full once confirmed registrations reach capacity", async () => {
-    const seriesId = await insertShowcaseSeries("couth-buzzard");
-    await insertPerformerTier(seriesId);
-    const performerTier = await db.query.registrationTiers.findFirst({
-      where: eq(registrationTiers.slug, "performer"),
-    });
-    const event = await insertEvent(seriesId, FUTURE_RRULE_DATE);
-    const [request] = await db
-      .insert(registrationRequests)
-      .values({
-        eventId: event.id,
-        tierId: performerTier!.id,
-        status: "pending",
-        additionalInfo: {},
-      })
-      .returning();
-    await db.insert(registrations).values({
-      eventId: event.id,
-      tierId: performerTier!.id,
-      requestId: request.id,
-      userId: await insertTestUser(),
-      status: "confirmed",
-    });
-    await db.insert(seriesTierDefaults).values({
-      seriesId,
-      tierId: performerTier!.id,
-      defaultCapacity: 1,
-    });
-
-    const result = await loadOrThrow("couth-buzzard");
-
-    expect(result.showcaseSeriesData!.upcomingDates[0].isFull).toBe(true);
-  });
-
   it("reports the series' performer-tier default as the page-level capacity", async () => {
     const seriesId = await insertShowcaseSeries("couth-buzzard");
     await insertPerformerTier(seriesId);
@@ -299,76 +208,6 @@ describe("series/detail loader", () => {
     const result = await loadOrThrow("couth-buzzard");
 
     expect(result.performerCapacity).toBeNull();
-  });
-
-  // Each date carries the capacity that applies to *it*. This used to read the
-  // series column for every date, so an event-level override was invisible to
-  // anyone looking at that date.
-  it("gives each date the event-level override rather than the series default", async () => {
-    const seriesId = await insertShowcaseSeries("couth-buzzard");
-    await insertPerformerTier(seriesId);
-    const performerTier = await db.query.registrationTiers.findFirst({
-      where: eq(registrationTiers.slug, "performer"),
-    });
-    const event = await insertEvent(seriesId, FUTURE_RRULE_DATE);
-    await db.insert(seriesTierDefaults).values({
-      seriesId,
-      tierId: performerTier!.id,
-      defaultCapacity: 8,
-    });
-    await db
-      .insert(eventTierSettings)
-      .values({ eventId: event.id, tierId: performerTier!.id, capacity: 3 });
-
-    const result = await loadOrThrow("couth-buzzard");
-
-    expect(result.performerCapacity).toBe(8);
-    expect(result.showcaseSeriesData!.upcomingDates[0].performerCapacity).toBe(
-      3,
-    );
-  });
-
-  it("treats an unlimited event-level override as unlimited for that date", async () => {
-    const seriesId = await insertShowcaseSeries("couth-buzzard");
-    await insertPerformerTier(seriesId);
-    const performerTier = await db.query.registrationTiers.findFirst({
-      where: eq(registrationTiers.slug, "performer"),
-    });
-    const event = await insertEvent(seriesId, FUTURE_RRULE_DATE);
-    await db.insert(seriesTierDefaults).values({
-      seriesId,
-      tierId: performerTier!.id,
-      defaultCapacity: 8,
-    });
-    await db
-      .insert(eventTierSettings)
-      .values({ eventId: event.id, tierId: performerTier!.id, capacity: null });
-
-    const result = await loadOrThrow("couth-buzzard");
-
-    expect(
-      result.showcaseSeriesData!.upcomingDates[0].performerCapacity,
-    ).toBeNull();
-  });
-
-  it("does not include showcaseSeriesData for a non-showcase category series", async () => {
-    const [otherCategory] = await db
-      .insert(eventCategories)
-      .values({ name: "Open Mic", slug: "open-mic" })
-      .returning({ id: eventCategories.id });
-    await db.insert(eventSeries).values({
-      name: "Open Mic Night",
-      slug: "open-mic-night",
-      ...recurrenceColumnsFor("FREQ=WEEKLY;BYDAY=TU"),
-      categoryId: otherCategory.id,
-      startTime: "19:00:00",
-      endTime: "21:00:00",
-    });
-
-    const result = await loadOrThrow("open-mic-night");
-
-    expect(result.series.name).toBe("Open Mic Night");
-    expect(result.showcaseSeriesData).toBeNull();
   });
 
   it("canManage is false for a logged-out visitor", async () => {

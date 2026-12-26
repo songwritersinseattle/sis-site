@@ -69,7 +69,10 @@ export default [
     route("events/:eventId", "routes/events/detail.tsx"),
     route("events/:eventId/calendar.ics", "routes/events/calendar.ts"),
     route("series", "routes/series/index.tsx"),
-    route("series/:slug", "routes/series/detail.tsx"),
+    route("series/:slug", "routes/series/detail.tsx", [
+      index("routes/series/upcoming.tsx"),
+      route("past", "routes/series/past.tsx"),
+    ]),
     route("classifieds", "routes/classifieds/index.tsx"),
     route("classifieds/new", "routes/classifieds/new.tsx"),
     route("classifieds/:adId", "routes/classifieds/detail.tsx"),

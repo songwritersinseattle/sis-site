@@ -13,6 +13,7 @@ import EventCategoryBadge from "./EventCategoryBadge";
 import { myEventStatusBadge } from "~/lib/events/rsvpStatusBadge";
 import type { ViewerStanding } from "~/lib/events/publicEvents.server";
 import type { CardPeople } from "~/lib/events/cardPeople.server";
+import type { RosterStatus } from "~/lib/events/seriesAvailability.server";
 
 const PLACE_CLASSNAME =
   "mt-1 flex min-w-0 items-center gap-1 text-sm text-gray-500";
@@ -35,6 +36,8 @@ type Props = {
   isOnline?: boolean;
   /** Hosts and the tiers that are named on cards. */
   people?: CardPeople;
+  /** Set when the performer roster is full or close to it. */
+  rosterStatus?: RosterStatus;
 };
 
 /** "Label: name, name". Wraps rather than truncates, so nobody is cut off. */
@@ -61,6 +64,7 @@ export function EventCard({
   eventCancelled = false,
   isOnline = false,
   people,
+  rosterStatus,
 }: Props) {
   const badge = standing ? myEventStatusBadge(eventCancelled, standing) : null;
   const hasCounts = attendeeCount > 0 || attendeeCapacity != null;
@@ -80,7 +84,7 @@ export function EventCard({
       }
       imageUrl={imageUrl}
       aside={
-        badge || hasCounts ? (
+        badge || hasCounts || rosterStatus ? (
           <>
             {badge && <p className={badge.className}>{badge.text}</p>}
             {hasCounts && (
@@ -88,6 +92,12 @@ export function EventCard({
                 {attendeeCount} going
                 {attendeeCapacity != null && ` / ${attendeeCapacity}`}
               </p>
+            )}
+            {rosterStatus === "full" && (
+              <p className="text-gray-500 font-medium">Roster full</p>
+            )}
+            {rosterStatus === "limited" && (
+              <p className="text-amber-600 font-medium">Spots may be limited</p>
             )}
           </>
         ) : null

@@ -16,10 +16,16 @@ export function BrowseTabs({
   basePath,
   defaultView = "upcoming",
   carry = [],
+  only,
+  preventScrollReset,
 }: {
   basePath: string;
   defaultView?: BrowseView;
   carry?: string[];
+  /** Leaves out the views not named, for a list with no calendar. */
+  only?: (BrowseView | "past")[];
+  /** For tabs partway down a page, which shouldn't jump to the top. */
+  preventScrollReset?: boolean;
 }) {
   const [searchParams] = useSearchParams();
   const kept = new URLSearchParams();
@@ -35,6 +41,7 @@ export function BrowseTabs({
     { view: "calendar", label: "Calendar" },
   ];
   const tabs = views
+    .filter(({ view }) => !only || only.includes(view))
     .sort(
       (a, b) => Number(b.view === defaultView) - Number(a.view === defaultView),
     )
@@ -57,6 +64,7 @@ export function BrowseTabs({
           key={to}
           to={{ pathname: to, search }}
           end={end}
+          preventScrollReset={preventScrollReset}
           className={({ isActive }) =>
             clsx(
               "px-4 py-2 text-sm font-medium",

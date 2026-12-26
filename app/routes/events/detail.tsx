@@ -92,7 +92,8 @@ import {
 import { Markdown } from "~/components/ui/Markdown";
 import { Heading1, Heading2 } from "~/components/ui/Typography";
 import { Box } from "~/components/ui/Box";
-import { Button, ButtonLink } from "~/components/ui/Button";
+import { Button } from "~/components/ui/Button";
+import { AdminFooter } from "~/components/events/AdminFooter";
 import AddToCalendarButtons from "~/components/events/AddToCalendarButtons";
 import EventApplyForm from "~/components/TierApplicationForm/EventApplyForm";
 import { PendingApplicationPanel } from "~/components/events/PendingApplicationPanel";
@@ -1215,22 +1216,15 @@ export default function EventDetail({ loaderData }: Route.ComponentProps) {
           imageUrl={bannerUrl}
           footer={
             canManage && (
-              <div className="p-2 bg-sis-red flex justify-end gap-2">
-                <ButtonLink
-                  to={`/events/${event.id}/manage`}
-                  size="sm"
-                  variant="gold"
-                >
-                  Edit
-                </ButtonLink>
-                <ButtonLink
-                  to={`/events/${event.id}/manage/check-in`}
-                  size="sm"
-                  variant="gold"
-                >
-                  Check-in
-                </ButtonLink>
-              </div>
+              <AdminFooter
+                links={[
+                  { to: `/events/${event.id}/manage`, label: "Edit" },
+                  {
+                    to: `/events/${event.id}/manage/check-in`,
+                    label: "Check-in",
+                  },
+                ]}
+              />
             )
           }
         >
