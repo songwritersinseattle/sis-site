@@ -6,22 +6,11 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { sentMail } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { eventCategories, events } from "~/lib/db/schema";
 import { eventTimes } from "~/test/events";
-
-const { mockSendMail } = vi.hoisted(() => ({
-  mockSendMail: vi.fn<() => Promise<object>>(async () => ({})),
-}));
-
-// These functions send through ~/lib/mail.server's app-wide singleton,
-// which is built from real SES config at module-load time (see that file)
-// — mock it wholesale rather than let a real transport get constructed.
-vi.mock("~/lib/mail.server", () => ({
-  mailTransport: { sendMail: mockSendMail },
-}));
 
 const {
   sendRsvpConfirmation,
@@ -44,10 +33,6 @@ beforeAll(setupDb);
 afterAll(teardownDb);
 beforeEach(resetDb);
 afterEach(rollbackDb);
-
-beforeEach(() => {
-  mockSendMail.mockClear();
-});
 
 async function seedEvent() {
   const [category] = await db
@@ -79,7 +64,7 @@ describe("sendRsvpConfirmation", () => {
 
     await sendRsvpConfirmation(attendee, event, null);
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "jamie@example.com",
         subject: expect.stringContaining("RSVP confirmed"),
@@ -96,7 +81,7 @@ describe("sendWaitlistNotice", () => {
 
     await sendWaitlistNotice(attendee, event, null);
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "jamie@example.com",
         subject: expect.stringContaining("waitlist"),
@@ -113,7 +98,7 @@ describe("sendRsvpCancellation", () => {
 
     await sendRsvpCancellation(attendee, event, null, "confirmed");
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "jamie@example.com",
         subject: expect.stringContaining("RSVP cancelled"),
@@ -130,7 +115,7 @@ describe("sendHostRsvpNotification", () => {
 
     await sendHostRsvpNotification(host, attendee, event, null, "confirmed");
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "host@example.com",
         subject: expect.stringContaining("New RSVP"),
@@ -153,7 +138,7 @@ describe("sendHostCancellationNotification", () => {
       "confirmed",
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "host@example.com",
         subject: expect.stringContaining("RSVP cancelled"),
@@ -170,7 +155,7 @@ describe("sendHostWaitlistPromotionNotification", () => {
 
     await sendHostWaitlistPromotionNotification(host, attendee, event, null);
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "host@example.com",
         subject: expect.stringContaining("Waitlist spot filled"),
@@ -193,7 +178,7 @@ describe("sendHostApplicationSubmittedNotification", () => {
       null,
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "host@example.com",
         replyTo: "jamie@example.com",
@@ -218,7 +203,7 @@ describe("sendHostApplicationDecidedNotification", () => {
       "accepted",
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "host@example.com",
         subject: expect.stringContaining("Application approved"),
@@ -240,7 +225,7 @@ describe("sendApplicationWithdrawalConfirmation", () => {
       null,
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "jamie@example.com",
         subject: expect.stringContaining("Application withdrawn"),
@@ -263,7 +248,7 @@ describe("sendHostApplicationWithdrawnNotification", () => {
       null,
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "host@example.com",
         subject: expect.stringContaining("Application withdrawn"),
@@ -286,7 +271,7 @@ describe("sendHostCommentNotification", () => {
       "Great song!",
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "host@example.com",
         subject: expect.stringContaining("New comment"),
@@ -296,7 +281,7 @@ describe("sendHostCommentNotification", () => {
         text: expect.stringContaining("Great song!"),
       }),
     );
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         html: expect.not.stringContaining("/manage"),
       }),
@@ -316,7 +301,7 @@ describe("sendEventCommentNotification", () => {
       "Great song!",
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "jamie@example.com",
         subject: expect.stringContaining("New comment"),
@@ -341,7 +326,7 @@ describe("sendCommentReplyNotification", () => {
       "Thanks for the feedback",
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "jamie@example.com",
         subject: expect.stringContaining("New reply"),
@@ -369,7 +354,7 @@ describe("sendReportedNotification", () => {
       "Off-topic",
     );
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "admin@example.com",
         subject: "Comment reported: Open Mic",
@@ -379,7 +364,7 @@ describe("sendReportedNotification", () => {
         text: expect.stringContaining("Spammy content"),
       }),
     );
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({ text: expect.stringContaining("Off-topic") }),
     );
   });
@@ -389,7 +374,7 @@ describe("sendReportedNotification", () => {
 
     await sendReportedNotification(admin, attendee, summary, null);
 
-    expect(mockSendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         text: expect.not.stringContaining("reason"),
       }),

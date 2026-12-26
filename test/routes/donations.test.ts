@@ -1,23 +1,18 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
+import { stripeClient } from "~/test/stripe";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { beforeAll, afterAll, afterEach } from "vitest";
 import { donations } from "~/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { env } from "~/lib/env";
 
-const createPaymentIntent = vi.fn<
-  () => Promise<{ id: string; client_secret: string }>
->(async () => ({
-  id: "pi_donation_route_1",
-  client_secret: "secret_donation_route_1",
-}));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    paymentIntents: { create: createPaymentIntent },
-  }),
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
+const createPaymentIntent = stripeClient.paymentIntents.create;
+beforeEach(() => {
+  createPaymentIntent.mockImplementation(async () => ({
+    id: "pi_donation_route_1",
+    client_secret: "secret_donation_route_1",
+  }));
+});
 
 import { loader, action } from "~/routes/donations";
 

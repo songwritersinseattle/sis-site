@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { sentAbout } from "~/test/mail";
 import {
   describe,
   it,
@@ -39,49 +40,6 @@ import { eventTimes } from "~/test/events";
 
 runJobInline(sendWaitlistPromotionNotificationJob);
 
-const {
-  mockSendRsvpConfirmation,
-  mockSendHostRsvpNotification,
-  mockSendWaitlistPromotion,
-  mockSendWaitlistPromotionPaymentNeeded,
-  mockSendHostWaitlistPromotionNotification,
-} = vi.hoisted(() => ({
-  mockSendRsvpConfirmation: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  mockSendHostRsvpNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  mockSendWaitlistPromotion: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  mockSendWaitlistPromotionPaymentNeeded: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  mockSendHostWaitlistPromotionNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
-
-// A failed payment can promote a waitlisted registrant (notifyPromotion,
-// rsvpNotifications.server.ts), and a succeeded one sends the same
-// RSVP-confirmed notifications a free-tier RSVP gets (notifyRsvpConfirmed) —
-// both mocked so those paths don't attempt a real send through
-// mail.server.ts's env-dependent transport.
-vi.mock("~/lib/events/emails.server", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("~/lib/events/emails.server")>();
-  return {
-    ...actual,
-    sendRsvpConfirmation: mockSendRsvpConfirmation,
-    sendHostRsvpNotification: mockSendHostRsvpNotification,
-    sendWaitlistPromotion: mockSendWaitlistPromotion,
-    sendWaitlistPromotionPaymentNeeded: mockSendWaitlistPromotionPaymentNeeded,
-    sendHostWaitlistPromotionNotification:
-      mockSendHostWaitlistPromotionNotification,
-  };
-});
-
 const TEST_SIGNING_SECRET = "whsec_test_dummy";
 const signingStripe = new Stripe("sk_test_dummy");
 
@@ -99,11 +57,6 @@ beforeEach(() => {
   performConfirmation.mockClear();
   env.STRIPE_SECRET_KEY = "sk_test_dummy";
   env.STRIPE_WEBHOOK_SECRET = "whsec_test_dummy";
-  mockSendRsvpConfirmation.mockClear();
-  mockSendHostRsvpNotification.mockClear();
-  mockSendWaitlistPromotion.mockClear();
-  mockSendWaitlistPromotionPaymentNeeded.mockClear();
-  mockSendHostWaitlistPromotionNotification.mockClear();
 });
 afterEach(rollbackDb);
 
@@ -443,7 +396,7 @@ describe("api/stripe-webhook action", () => {
     // sending them inline.
     expect(performConfirmation).toHaveBeenCalledTimes(1);
     expect(performConfirmation).toHaveBeenCalledWith({ registrationId });
-    expect(mockSendRsvpConfirmation).not.toHaveBeenCalled();
+    expect(sentAbout("RSVP confirmed: ")).toEqual([]);
   });
 
   it("enqueues the confirmation job again on a redelivered event, so a failed enqueue gets repaired", async () => {

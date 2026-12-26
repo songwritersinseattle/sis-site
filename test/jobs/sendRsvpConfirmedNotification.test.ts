@@ -8,6 +8,7 @@ import {
   afterEach,
   vi,
 } from "vitest";
+import { mailTransport, sentMail, sentSubjects } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import {
   eventCategories,
@@ -17,38 +18,17 @@ import {
   user,
 } from "~/lib/db/schema";
 
-const { mockSendRsvpConfirmation } = vi.hoisted(() => ({
-  mockSendRsvpConfirmation: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
-
-// The job's notifications go through emails.server.ts's env-dependent mail
-// transport — mocked so this file doesn't need real env vars to import it.
-vi.mock("~/lib/events/emails.server", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("~/lib/events/emails.server")>();
-  return { ...actual, sendRsvpConfirmation: mockSendRsvpConfirmation };
-});
-
 import { sendRsvpConfirmedNotificationJob } from "~/jobs/sendRsvpConfirmedNotification";
 import { eventTimes } from "~/test/events";
-import { mockSendMail } from "~/test/mailTransport";
 
 beforeAll(setupDb);
 afterAll(teardownDb);
 beforeEach(resetDb);
-beforeEach(() => {
-  mockSendRsvpConfirmation.mockReset();
-  mockSendRsvpConfirmation.mockResolvedValue(undefined);
-});
 afterEach(rollbackDb);
 
 const ctx = {
   db,
-  mailTransport: {
-    sendMail: mockSendMail(),
-  },
+  mailTransport,
   listmonk: null,
 };
 
@@ -90,7 +70,9 @@ describe("sendRsvpConfirmedNotification job", () => {
 
     await sendRsvpConfirmedNotificationJob.handler({ registrationId }, ctx);
 
-    expect(mockSendRsvpConfirmation).toHaveBeenCalledTimes(1);
+    expect(sentSubjects()).toEqual([
+      "alice@example.com: RSVP confirmed: Test Event",
+    ]);
   });
 
   it("does nothing for a registration that is not confirmed", async () => {
@@ -98,7 +80,7 @@ describe("sendRsvpConfirmedNotification job", () => {
 
     await sendRsvpConfirmedNotificationJob.handler({ registrationId }, ctx);
 
-    expect(mockSendRsvpConfirmation).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("does nothing for a registration that no longer exists", async () => {
@@ -107,15 +89,18 @@ describe("sendRsvpConfirmedNotification job", () => {
       ctx,
     );
 
-    expect(mockSendRsvpConfirmation).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("throws when the attendee's email fails, so the queue retries it", async () => {
     const registrationId = await insertRegistration("confirmed");
-    mockSendRsvpConfirmation.mockRejectedValueOnce(new Error("SES down"));
+    const send = vi
+      .spyOn(mailTransport, "sendMail")
+      .mockRejectedValueOnce(new Error("SES down"));
 
     await expect(
       sendRsvpConfirmedNotificationJob.handler({ registrationId }, ctx),
     ).rejects.toThrow("SES down");
+    send.mockRestore();
   });
 });

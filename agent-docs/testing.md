@@ -28,11 +28,46 @@ Test `loader` and `action` functions in isolation by mocking their dependencies.
 
 - Don't mock what works as it is. A mock makes the file isolated (above), so reach for one only to replace something that would hit the network or that the test asserts on.
   - `react-router` loads fine in Node: use the real `redirect` (it returns a `Response`) and context objects.
-  - `~/lib/db`, `~/lib/env` and `~/lib/storage.server` are already aliased to test doubles in `vitest.config.ts`.
+  - `~/lib/db`, `~/lib/env`, `~/lib/storage.server`, `~/lib/mail.server` and `~/lib/stripe.server` are already aliased to test doubles in `vitest.config.ts` (see below).
   - Importing a component doesn't require stubbing it.
 - Put the real `userContext` / `manageEventContext` objects in the args' `context` as keys (e.g. `new Map([[userContext, user]])`).
 - Cast args to `any` via a `makeArgs()` helper to avoid supplying unused route fields
 - **Set `readDbContext` in the args' `context`.** Loaders and actions read their database from `context.get(readDbContext)` (`~/lib/db-context`), not by importing `db`. `readDbContext` is built with `createContext(db)`, but a plain `Map` (or `{ get }`) used as a test context ignores that default, so the loader gets `undefined` and fails with `Cannot read properties of undefined (reading 'query')`, which doesn't point at the cause. Add the test `db` yourself, e.g. `context.set(readDbContext, db)` with `db` from `~/test/db`.
+
+## Email and Stripe
+
+Don't mock the email or Stripe modules. Both have a shared double, reset before each test.
+
+**Email** (`app/test/mail.ts`): the app's real email code runs, and `@ballast-js/mail`'s `testAdapter()` keeps each message instead of sending it. Assert on what was sent, not on which `send…` function was called:
+
+```ts
+import { sentAbout, sentMail, sentSubjects, textOf } from "~/test/mail";
+
+expect(sentSubjects()).toEqual(["ada@example.com: RSVP confirmed: Open Mic"]);
+expect(sentAbout("New RSVP: ", "host@example.com")).toHaveLength(1);
+expect(textOf(sentMail[0])).toContain("reason: Spam"); // body, unwrapped
+expect(sentMail).toEqual([]); // nothing sent
+```
+
+A job takes `mailTransport` from the same module in its context. To make a send fail, spy on it and restore the spy:
+
+```ts
+const send = vi
+  .spyOn(mailTransport, "sendMail")
+  .mockRejectedValueOnce(new Error("SES down"));
+// ...
+send.mockRestore();
+```
+
+**Stripe** (`app/test/stripe.ts`): `getStripeClient()` returns `stripeClient`. A call that no test has set up throws. Set results in `beforeEach` or in the test, since the reset undoes anything set earlier:
+
+```ts
+import { stripeClient } from "~/test/stripe";
+
+stripeClient.refunds.create.mockResolvedValue({ id: "re_test_1" });
+```
+
+Add a method to the double when the app starts calling a new one.
 
 ## Component tests for rendered UI (`.component.test.tsx`)
 

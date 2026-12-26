@@ -8,6 +8,7 @@ import {
   afterEach,
   vi,
 } from "vitest";
+import { mailTransport, sentMail, sentSubjects, textOf } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import {
   eventCategories,
@@ -18,43 +19,17 @@ import {
   user,
 } from "~/lib/db/schema";
 
-const { mockSendPromotion, mockSendPaymentNeeded } = vi.hoisted(() => ({
-  mockSendPromotion: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
-  mockSendPaymentNeeded: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
-
-// The job's notifications go through emails.server.ts's env-dependent mail
-// transport — mocked so this file doesn't need real env vars to import it.
-vi.mock("~/lib/events/emails.server", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("~/lib/events/emails.server")>();
-  return {
-    ...actual,
-    sendWaitlistPromotion: mockSendPromotion,
-    sendWaitlistPromotionPaymentNeeded: mockSendPaymentNeeded,
-  };
-});
-
 import { sendWaitlistPromotionNotificationJob } from "~/jobs/sendWaitlistPromotionNotification";
 import { eventTimes } from "~/test/events";
-import { mockSendMail } from "~/test/mailTransport";
 
 beforeAll(setupDb);
 afterAll(teardownDb);
 beforeEach(resetDb);
-beforeEach(() => {
-  mockSendPromotion.mockReset().mockResolvedValue(undefined);
-  mockSendPaymentNeeded.mockReset().mockResolvedValue(undefined);
-});
 afterEach(rollbackDb);
 
 const ctx = {
   db,
-  mailTransport: {
-    sendMail: mockSendMail(),
-  },
+  mailTransport,
   listmonk: null,
 };
 
@@ -105,14 +80,12 @@ describe("sendWaitlistPromotionNotification job", () => {
 
     await sendWaitlistPromotionNotificationJob.handler({ registrationId }, ctx);
 
-    expect(mockSendPromotion).toHaveBeenCalledTimes(1);
-    expect(mockSendPromotion).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "alice@example.com" }),
-      expect.anything(),
-      null,
-      1500,
+    expect(sentSubjects()).toEqual([
+      "alice@example.com: You're off the waitlist: Test Event",
+    ]);
+    expect(textOf(sentMail[0])).toContain(
+      "We charged your card on file $15.00",
     );
-    expect(mockSendPaymentNeeded).not.toHaveBeenCalled();
   });
 
   it("emails a free promotion without a charge", async () => {
@@ -120,12 +93,10 @@ describe("sendWaitlistPromotionNotification job", () => {
 
     await sendWaitlistPromotionNotificationJob.handler({ registrationId }, ctx);
 
-    expect(mockSendPromotion).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      null,
-      null,
-    );
+    expect(sentSubjects()).toEqual([
+      "alice@example.com: You're off the waitlist: Test Event",
+    ]);
+    expect(textOf(sentMail[0])).not.toContain("We charged");
   });
 
   it("asks a promoted attendee whose card needs help to finish paying", async () => {
@@ -133,8 +104,9 @@ describe("sendWaitlistPromotionNotification job", () => {
 
     await sendWaitlistPromotionNotificationJob.handler({ registrationId }, ctx);
 
-    expect(mockSendPaymentNeeded).toHaveBeenCalledTimes(1);
-    expect(mockSendPromotion).not.toHaveBeenCalled();
+    expect(sentSubjects()).toEqual([
+      "alice@example.com: Action needed to keep your spot: Test Event",
+    ]);
   });
 
   it("does nothing for a registration that has moved on", async () => {
@@ -146,16 +118,18 @@ describe("sendWaitlistPromotionNotification job", () => {
       ctx,
     );
 
-    expect(mockSendPromotion).not.toHaveBeenCalled();
-    expect(mockSendPaymentNeeded).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("throws when the attendee's email fails, so the queue retries it", async () => {
     const registrationId = await insertRegistration("confirmed");
-    mockSendPromotion.mockRejectedValueOnce(new Error("SES down"));
+    const send = vi
+      .spyOn(mailTransport, "sendMail")
+      .mockRejectedValueOnce(new Error("SES down"));
 
     await expect(
       sendWaitlistPromotionNotificationJob.handler({ registrationId }, ctx),
     ).rejects.toThrow("SES down");
+    send.mockRestore();
   });
 });

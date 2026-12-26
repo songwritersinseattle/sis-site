@@ -8,6 +8,7 @@ import {
   afterEach,
   vi,
 } from "vitest";
+import { sentMail } from "~/test/mail";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import {
@@ -34,23 +35,13 @@ import { eventTimes } from "~/test/events";
 
 runJobInline(sendWaitlistPromotionNotificationJob);
 
-// Promotion emails go out through the app's mail transport singleton
-// (notifyPromotions -> emails.server), which needs real SES/SMTP config —
-// replaced with one shared fake.
-const sendMail = vi.hoisted(() =>
-  vi.fn<(mail: unknown) => Promise<object>>(async () => ({})),
-);
-vi.mock("~/lib/mail.server", () => ({ mailTransport: { sendMail } }));
-
 beforeAll(async () => {
   await setupDb();
   stubDbTransactions();
 });
 afterAll(teardownDb);
 beforeEach(resetDb);
-beforeEach(() => {
-  sendMail.mockClear();
-});
+beforeEach(() => {});
 afterEach(rollbackDb);
 
 async function seedHold(opts: {
@@ -133,10 +124,6 @@ function fakeStripe() {
   };
 }
 
-function fakeMailTransport() {
-  return { sendMail };
-}
-
 describe("expireStaleHolds", () => {
   it("cancels the PaymentIntent and marks an expired hold cancelled", async () => {
     const { registrationId } = await seedHold({
@@ -185,14 +172,13 @@ describe("expireStaleHolds", () => {
       .values({ eventId, tierId, userId: "u2", status: "waitlisted" })
       .returning({ id: registrations.id });
 
-    const mailTransport = fakeMailTransport();
     await expireStaleHolds(db, fakeStripe(), new Date());
 
     const promoted = await db.query.registrations.findFirst({
       where: eq(registrations.id, waitlisted.id),
     });
     expect(promoted?.status).toBe("confirmed");
-    expect(mailTransport.sendMail).toHaveBeenCalledWith(
+    expect(sentMail).toContainEqual(
       expect.objectContaining({
         to: "u2@example.com",
         subject: expect.stringContaining("You're off the waitlist"),
@@ -319,11 +305,10 @@ describe("expireStaleHolds", () => {
       userId: "u1",
       expiresAt: new Date(Date.now() - 60_000),
     });
-    const mailTransport = fakeMailTransport();
 
     await expireStaleHolds(db, fakeStripe(), new Date());
 
-    expect(mailTransport.sendMail).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   describe("cascading a charge attempt onto a priced tier's waitlist", () => {
@@ -370,11 +355,10 @@ describe("expireStaleHolds", () => {
         id: "pi_2",
         status: "succeeded",
       } as Stripe.PaymentIntent);
-      const mailTransport = fakeMailTransport();
 
       await expireStaleHolds(db, stripe, new Date());
 
-      expect(mailTransport.sendMail).toHaveBeenCalledWith(
+      expect(sentMail).toContainEqual(
         expect.objectContaining({
           to: "u2@example.com",
           subject: expect.stringContaining("You're off the waitlist"),
@@ -395,11 +379,10 @@ describe("expireStaleHolds", () => {
         id: "pi_2",
         status: "requires_payment_method",
       } as Stripe.PaymentIntent);
-      const mailTransport = fakeMailTransport();
 
       await expireStaleHolds(db, stripe, new Date());
 
-      expect(mailTransport.sendMail).toHaveBeenCalledWith(
+      expect(sentMail).toContainEqual(
         expect.objectContaining({
           to: "u2@example.com",
           subject: expect.stringContaining("Action needed"),
