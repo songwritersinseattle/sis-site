@@ -1,30 +1,17 @@
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
+import { queue } from "~/test/jobs";
+import { env } from "~/lib/env";
 import { userContext } from "~/lib/auth-context";
 import { readDbContext } from "~/lib/db-context";
 import { getProfileLinks } from "~/lib/profileLinks.server";
 import { loader, action } from "~/routes/account-setup/index";
 
-vi.mock("react-router", () => ({
-  redirect: (url: string, init?: ResponseInit) =>
-    new Response(null, {
-      status: 302,
-      headers: { Location: url, ...(init?.headers as Record<string, string>) },
-    }),
-  useFetcher: () => ({ submit: () => {}, Form: () => null, state: "idle" }),
-  createContext: () => ({}),
-}));
-
-vi.mock("~/lib/db", async () => await import("~/test/db"));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-
-const enqueueListmonkSync = vi
-  .fn<(...args: unknown[]) => Promise<void>>()
-  .mockResolvedValue(undefined);
-vi.mock("~/lib/listmonk.server", () => ({
-  enqueueListmonkSync: (...args: Parameters<typeof enqueueListmonkSync>) =>
-    enqueueListmonkSync(...args),
-}));
+beforeEach(() => {
+  env.LISTMONK_URL = "https://listmonk.example.com";
+  env.LISTMONK_API_USER = "api";
+  env.LISTMONK_API_KEY = "key";
+  env.LISTMONK_LIST_ID = "1";
+});
 
 // ── db setup ─────────────────────────────────────────────────────────────────
 
@@ -129,10 +116,6 @@ describe("account-setup loader", () => {
 });
 
 describe("account-setup action — completeSetup", () => {
-  beforeEach(() => {
-    enqueueListmonkSync.mockClear();
-  });
-
   it("updates profile fields, opts into the mailing list and new-event emails, and marks setup complete", async () => {
     await db.insert(userTable).values({
       id: "u1",
@@ -174,10 +157,13 @@ describe("account-setup action — completeSetup", () => {
     expect(override?.notificationType).toBe("newEvent");
     expect(override?.enabled).toBe(true);
 
-    expect(enqueueListmonkSync).toHaveBeenCalledWith({
-      email: "alice@example.com",
-      name: "Alice Updated",
-      mailingListOptIn: true,
+    expect(queue.queued).toContainEqual({
+      jobName: "syncListmonkSubscriber",
+      payload: {
+        email: "alice@example.com",
+        name: "Alice Updated",
+        mailingListOptIn: true,
+      },
     });
   });
 

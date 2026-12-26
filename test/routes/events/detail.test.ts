@@ -1,6 +1,7 @@
 import { recurrenceColumnsFor } from "~/test/recurrence";
+import { sentAbout, sentMail, textOf } from "~/test/mail";
+import { stripeClient } from "~/test/stripe";
 import {
-  vi,
   describe,
   it,
   expect,
@@ -19,162 +20,11 @@ import {
   stubDbTransactions,
   db,
 } from "~/test/db";
-import type { sendFormSubmissionEmail } from "~/lib/form-submissions.server";
-import type {
-  sendRsvpConfirmation,
-  sendRsvpCancellation,
-  sendWaitlistPromotion,
-  sendWaitlistNotice,
-  sendHostRsvpNotification,
-  sendHostCancellationNotification,
-  sendHostWaitlistPromotionNotification,
-  sendHostApplicationSubmittedNotification,
-  sendApplicationWithdrawalConfirmation,
-  sendHostApplicationWithdrawnNotification,
-  sendHostCommentNotification,
-  sendEventCommentNotification,
-  sendCommentReplyNotification,
-  sendReportedNotification,
-} from "~/lib/events/emails.server";
 
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Link: () => null,
-  useActionData: () => null,
-  useSubmit: () => () => {},
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
-const {
-  mockSendFormSubmissionEmail,
-  mockSendRsvpConfirmation,
-  mockSendRsvpCancellation,
-  mockSendWaitlistPromotion,
-  mockSendWaitlistNotice,
-  mockSendHostRsvpNotification,
-  mockSendHostCancellationNotification,
-  mockSendHostWaitlistPromotionNotification,
-  mockSendHostApplicationSubmittedNotification,
-  mockSendApplicationWithdrawalConfirmation,
-  mockSendHostApplicationWithdrawnNotification,
-  mockSendHostCommentNotification,
-  mockSendEventCommentNotification,
-  mockSendCommentReplyNotification,
-  mockSendReportedNotification,
-  mockPaymentIntentsCreate,
-  mockPaymentIntentsCancel,
-  mockSetupIntentsCreate,
-  mockCustomersCreate,
-} = vi.hoisted(() => ({
-  mockSendFormSubmissionEmail: vi
-    .fn<typeof sendFormSubmissionEmail>()
-    .mockResolvedValue(undefined),
-  mockSendRsvpConfirmation: vi
-    .fn<typeof sendRsvpConfirmation>()
-    .mockResolvedValue(undefined),
-  mockSendRsvpCancellation: vi
-    .fn<typeof sendRsvpCancellation>()
-    .mockResolvedValue(undefined),
-  mockSendWaitlistPromotion: vi
-    .fn<typeof sendWaitlistPromotion>()
-    .mockResolvedValue(undefined),
-  mockSendWaitlistNotice: vi
-    .fn<typeof sendWaitlistNotice>()
-    .mockResolvedValue(undefined),
-  mockSendHostRsvpNotification: vi
-    .fn<typeof sendHostRsvpNotification>()
-    .mockResolvedValue(undefined),
-  mockSendHostCancellationNotification: vi
-    .fn<typeof sendHostCancellationNotification>()
-    .mockResolvedValue(undefined),
-  mockSendHostWaitlistPromotionNotification: vi
-    .fn<typeof sendHostWaitlistPromotionNotification>()
-    .mockResolvedValue(undefined),
-  mockSendHostApplicationSubmittedNotification: vi
-    .fn<typeof sendHostApplicationSubmittedNotification>()
-    .mockResolvedValue(undefined),
-  mockSendApplicationWithdrawalConfirmation: vi
-    .fn<typeof sendApplicationWithdrawalConfirmation>()
-    .mockResolvedValue(undefined),
-  mockSendHostApplicationWithdrawnNotification: vi
-    .fn<typeof sendHostApplicationWithdrawnNotification>()
-    .mockResolvedValue(undefined),
-  mockSendHostCommentNotification: vi
-    .fn<typeof sendHostCommentNotification>()
-    .mockResolvedValue(undefined),
-  mockSendEventCommentNotification: vi
-    .fn<typeof sendEventCommentNotification>()
-    .mockResolvedValue(undefined),
-  mockSendCommentReplyNotification: vi
-    .fn<typeof sendCommentReplyNotification>()
-    .mockResolvedValue(undefined),
-  mockSendReportedNotification: vi
-    .fn<typeof sendReportedNotification>()
-    .mockResolvedValue(undefined),
-  mockPaymentIntentsCreate:
-    vi.fn<
-      (params: {
-        amount: number;
-        currency: string;
-      }) => Promise<{ id: string; client_secret: string }>
-    >(),
-  mockPaymentIntentsCancel:
-    vi.fn<(paymentIntentId: string) => Promise<{ id: string }>>(),
-  mockSetupIntentsCreate: vi
-    .fn<() => Promise<{ id: string; client_secret: string }>>()
-    .mockResolvedValue({ id: "seti_test", client_secret: "seti_test_secret" }),
-  mockCustomersCreate: vi
-    .fn<() => Promise<{ id: string }>>()
-    .mockResolvedValue({ id: "cus_test" }),
-}));
-
-vi.mock("~/lib/form-submissions.server", () => ({
-  sendFormSubmissionEmail: mockSendFormSubmissionEmail,
-}));
-
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    paymentIntents: {
-      create: mockPaymentIntentsCreate,
-      cancel: mockPaymentIntentsCancel,
-    },
-    setupIntents: { create: mockSetupIntentsCreate },
-    customers: { create: mockCustomersCreate },
-  }),
-}));
-
-vi.mock("~/lib/events/emails.server", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("~/lib/events/emails.server")>();
-  return {
-    ...actual,
-    sendRsvpConfirmation: mockSendRsvpConfirmation,
-    sendRsvpCancellation: mockSendRsvpCancellation,
-    sendWaitlistPromotion: mockSendWaitlistPromotion,
-    sendWaitlistNotice: mockSendWaitlistNotice,
-    sendHostRsvpNotification: mockSendHostRsvpNotification,
-    sendHostCancellationNotification: mockSendHostCancellationNotification,
-    sendHostWaitlistPromotionNotification:
-      mockSendHostWaitlistPromotionNotification,
-    sendHostApplicationSubmittedNotification:
-      mockSendHostApplicationSubmittedNotification,
-    sendApplicationWithdrawalConfirmation:
-      mockSendApplicationWithdrawalConfirmation,
-    sendHostApplicationWithdrawnNotification:
-      mockSendHostApplicationWithdrawnNotification,
-    sendHostCommentNotification: mockSendHostCommentNotification,
-    sendEventCommentNotification: mockSendEventCommentNotification,
-    sendCommentReplyNotification: mockSendCommentReplyNotification,
-    sendReportedNotification: mockSendReportedNotification,
-  };
-});
-
-// ── imports after mocks ───────────────────────────────────────────────────────
+const mockPaymentIntentsCreate = stripeClient.paymentIntents.create;
+const mockPaymentIntentsCancel = stripeClient.paymentIntents.cancel;
+const mockSetupIntentsCreate = stripeClient.setupIntents.create;
+const mockCustomersCreate = stripeClient.customers.create;
 
 import { and, eq } from "drizzle-orm";
 import { userContext } from "~/lib/auth-context";
@@ -222,20 +72,6 @@ let currentUserRoles: string[] = [];
 
 beforeEach(() => {
   currentUserRoles = [];
-  mockSendFormSubmissionEmail.mockClear();
-  mockSendRsvpConfirmation.mockClear();
-  mockSendRsvpCancellation.mockClear();
-  mockSendWaitlistPromotion.mockClear();
-  mockSendHostRsvpNotification.mockClear();
-  mockSendHostCancellationNotification.mockClear();
-  mockSendHostWaitlistPromotionNotification.mockClear();
-  mockSendHostApplicationSubmittedNotification.mockClear();
-  mockSendApplicationWithdrawalConfirmation.mockClear();
-  mockSendHostApplicationWithdrawnNotification.mockClear();
-  mockSendHostCommentNotification.mockClear();
-  mockSendEventCommentNotification.mockClear();
-  mockSendCommentReplyNotification.mockClear();
-  mockSendReportedNotification.mockClear();
   mockPaymentIntentsCreate.mockReset();
   mockPaymentIntentsCreate.mockResolvedValue({
     id: "pi_test",
@@ -272,7 +108,14 @@ function makeContext() {
   context.set(readDbContext, db);
   context.set(
     userContext,
-    currentUserId ? { id: currentUserId, roles: currentUserRoles } : null,
+    currentUserId
+      ? {
+          id: currentUserId,
+          name: "Test User",
+          email: "test@example.com",
+          roles: currentUserRoles,
+        }
+      : null,
   );
   return context;
 }
@@ -1286,14 +1129,10 @@ describe("events/detail action — apply to perform", () => {
       ),
     );
 
-    expect(mockSendHostApplicationSubmittedNotification).toHaveBeenCalledTimes(
-      1,
+    expect(sentAbout("New application: ", "host1@example.com")).toHaveLength(1);
+    expect(textOf(sentMail[0])).toContain(
+      `The Band (band@example.com) applied for "${tier.name}"`,
     );
-    const [host, applicant, tierName] =
-      mockSendHostApplicationSubmittedNotification.mock.calls[0];
-    expect(host.email).toBe("host1@example.com");
-    expect(applicant).toEqual({ name: "The Band", email: "band@example.com" });
-    expect(tierName).toBe(tier.name);
   });
 
   it("doesn't notify a host who has opted out of application notifications", async () => {
@@ -1316,7 +1155,7 @@ describe("events/detail action — apply to perform", () => {
       ),
     );
 
-    expect(mockSendHostApplicationSubmittedNotification).not.toHaveBeenCalled();
+    expect(sentAbout("New application: ")).toEqual([]);
   });
 
   // #186 — the submission-notification audience must follow the same
@@ -1350,7 +1189,7 @@ describe("events/detail action — apply to perform", () => {
       ),
     );
 
-    expect(mockSendHostApplicationSubmittedNotification).not.toHaveBeenCalled();
+    expect(sentAbout("New application: ")).toEqual([]);
   });
 
   it("notifies a non-host who holds an explicit review_applications grant on a restricted category", async () => {
@@ -1387,11 +1226,9 @@ describe("events/detail action — apply to perform", () => {
       ),
     );
 
-    expect(mockSendHostApplicationSubmittedNotification).toHaveBeenCalledTimes(
-      1,
-    );
-    const [host] = mockSendHostApplicationSubmittedNotification.mock.calls[0];
-    expect(host.email).toBe("reviewer1@example.com");
+    expect(sentAbout("New application: ").map((mail) => mail.to)).toEqual([
+      "reviewer1@example.com",
+    ]);
   });
 
   it("returns a formState error for a new application with no tierId", async () => {
@@ -2080,7 +1917,7 @@ describe("events/detail action — rsvp", () => {
       .where(eq(registrations.eventId, event.id));
     expect(regs).toHaveLength(1);
     expect(regs[0]).toMatchObject({ tierId: tier.id, status: "confirmed" });
-    expect(mockSendRsvpConfirmation).toHaveBeenCalledTimes(1);
+    expect(sentAbout("RSVP confirmed: ")).toHaveLength(1);
   });
 
   it("waitlists once a series-level default capacity is reached, even with no event-level override row", async () => {
@@ -2109,8 +1946,8 @@ describe("events/detail action — rsvp", () => {
       where: eq(registrations.userId, "u1"),
     });
     expect(reg?.status).toBe("waitlisted");
-    expect(mockSendWaitlistNotice).toHaveBeenCalledTimes(1);
-    expect(mockSendRsvpConfirmation).not.toHaveBeenCalled();
+    expect(sentAbout("You're on the waitlist: ")).toHaveLength(1);
+    expect(sentAbout("RSVP confirmed: ")).toEqual([]);
   });
 
   it("rejects an rsvp submission targeting an approval-gated tier", async () => {
@@ -2237,13 +2074,7 @@ describe("events/detail action — rsvp", () => {
       where: eq(registrations.id, reg.id),
     });
     expect(updated?.status).toBe("cancelled");
-    expect(mockSendRsvpCancellation).toHaveBeenCalledTimes(1);
-    expect(mockSendRsvpCancellation).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "u1" }),
-      expect.objectContaining({ id: event.id }),
-      expect.anything(),
-      "confirmed",
-    );
+    expect(sentAbout("RSVP cancelled: ", "test@example.com")).toHaveLength(1);
   });
 
   it("allows re-RSVPing after a previous cancellation, keeping the old row as history", async () => {
@@ -2324,7 +2155,7 @@ describe("events/detail action — rsvp", () => {
       .where(eq(registrations.eventId, event.id));
     expect(regs).toHaveLength(1);
     expect(regs[0]).toMatchObject({ status: "confirmed" });
-    expect(mockSendRsvpConfirmation).not.toHaveBeenCalled();
+    expect(sentAbout("RSVP confirmed: ")).toEqual([]);
   });
 
   it("promotes the oldest waitlisted registrant when a confirmed spot is cancelled", async () => {
@@ -2384,13 +2215,9 @@ describe("events/detail action — rsvp", () => {
       "waitlisted",
     );
 
-    expect(mockSendWaitlistPromotion).toHaveBeenCalledTimes(1);
-    expect(mockSendWaitlistPromotion).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "u2@example.com" }),
-      expect.objectContaining({ id: event.id }),
-      expect.anything(),
-      null,
-    );
+    expect(
+      sentAbout("You're off the waitlist: ").map((mail) => mail.to),
+    ).toEqual(["u2@example.com"]);
   });
 
   it("does not promote anyone when cancelling with no waitlist", async () => {
@@ -2417,7 +2244,7 @@ describe("events/detail action — rsvp", () => {
       ),
     );
 
-    expect(mockSendWaitlistPromotion).not.toHaveBeenCalled();
+    expect(sentAbout("You're off the waitlist: ")).toEqual([]);
   });
 
   it("does not promote anyone when a waitlisted registrant cancels their own spot", async () => {
@@ -2455,13 +2282,10 @@ describe("events/detail action — rsvp", () => {
       where: eq(registrations.userId, "u2"),
     });
     expect(stillWaitlisted?.status).toBe("waitlisted");
-    expect(mockSendWaitlistPromotion).not.toHaveBeenCalled();
-    expect(mockSendRsvpCancellation).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "u1" }),
-      expect.objectContaining({ id: event.id }),
-      expect.anything(),
-      "waitlisted",
-    );
+    expect(sentAbout("You're off the waitlist: ")).toEqual([]);
+    expect(
+      sentAbout("Removed from waitlist: ", "test@example.com"),
+    ).toHaveLength(1);
   });
 
   it("creates an awaiting_payment registration and a pending payment for a priced tier", async () => {
@@ -2489,7 +2313,7 @@ describe("events/detail action — rsvp", () => {
       expect.objectContaining({ amount: 2000, currency: "usd" }),
     );
     // Nothing to notify yet — the webhook confirms once payment succeeds.
-    expect(mockSendRsvpConfirmation).not.toHaveBeenCalled();
+    expect(sentAbout("RSVP confirmed: ")).toEqual([]);
 
     const reg = await db.query.registrations.findFirst({
       where: eq(registrations.eventId, event.id),
@@ -2927,14 +2751,7 @@ describe("events/detail action — host notifications", () => {
       ),
     );
 
-    expect(mockSendHostRsvpNotification).toHaveBeenCalledTimes(1);
-    expect(mockSendHostRsvpNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "host1@example.com" }),
-      expect.objectContaining({ id: "u1" }),
-      expect.objectContaining({ id: event.id }),
-      expect.anything(),
-      "confirmed",
-    );
+    expect(sentAbout("New RSVP: ", "host1@example.com")).toHaveLength(1);
   });
 
   it("notifies a host with a waitlisted status when the tier is full", async () => {
@@ -2960,13 +2777,9 @@ describe("events/detail action — host notifications", () => {
       ),
     );
 
-    expect(mockSendHostRsvpNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "host1@example.com" }),
-      expect.objectContaining({ id: "u1" }),
-      expect.objectContaining({ id: event.id }),
-      expect.anything(),
-      "waitlisted",
-    );
+    expect(
+      sentAbout("New waitlist signup: ", "host1@example.com"),
+    ).toHaveLength(1);
   });
 
   it("does not notify a host who has turned off host-activity notifications", async () => {
@@ -2982,7 +2795,7 @@ describe("events/detail action — host notifications", () => {
       ),
     );
 
-    expect(mockSendHostRsvpNotification).not.toHaveBeenCalled();
+    expect(sentAbout("New RSVP: ", "host1@example.com")).toEqual([]);
   });
 
   it("notifies an event host when an attendee cancels", async () => {
@@ -3010,14 +2823,7 @@ describe("events/detail action — host notifications", () => {
       ),
     );
 
-    expect(mockSendHostCancellationNotification).toHaveBeenCalledTimes(1);
-    expect(mockSendHostCancellationNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "host1@example.com" }),
-      expect.objectContaining({ id: "u1" }),
-      expect.objectContaining({ id: event.id }),
-      expect.anything(),
-      "confirmed",
-    );
+    expect(sentAbout("RSVP cancelled: ", "host1@example.com")).toHaveLength(1);
   });
 
   it("notifies an event host with waitlisted status when a waitlisted attendee cancels", async () => {
@@ -3045,13 +2851,9 @@ describe("events/detail action — host notifications", () => {
       ),
     );
 
-    expect(mockSendHostCancellationNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "host1@example.com" }),
-      expect.objectContaining({ id: "u1" }),
-      expect.objectContaining({ id: event.id }),
-      expect.anything(),
-      "waitlisted",
-    );
+    expect(
+      sentAbout("Waitlist signup removed: ", "host1@example.com"),
+    ).toHaveLength(1);
   });
 
   it("notifies an event host when a waitlisted registrant is promoted", async () => {
@@ -3086,13 +2888,12 @@ describe("events/detail action — host notifications", () => {
       ),
     );
 
-    expect(mockSendHostWaitlistPromotionNotification).toHaveBeenCalledTimes(1);
-    expect(mockSendHostWaitlistPromotionNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "host1@example.com" }),
-      expect.objectContaining({ email: "u2@example.com" }),
-      expect.objectContaining({ id: event.id }),
-      expect.anything(),
+    const promotionNotices = sentAbout(
+      "Waitlist spot filled: ",
+      "host1@example.com",
     );
+    expect(promotionNotices).toHaveLength(1);
+    expect(textOf(promotionNotices[0])).toContain("u2@example.com");
   });
 });
 
@@ -3248,10 +3049,9 @@ describe("events/detail action — comment", () => {
       ),
     );
 
-    expect(mockSendHostCommentNotification).toHaveBeenCalledTimes(1);
-    const [host, commenter] = mockSendHostCommentNotification.mock.calls[0];
-    expect(host.email).toBe("host1@example.com");
-    expect(commenter.email).toBe("test@example.com");
+    const comments = sentAbout("New comment: ", "host1@example.com");
+    expect(comments).toHaveLength(1);
+    expect(textOf(comments[0])).toContain("test@example.com");
   });
 });
 
@@ -3356,13 +3156,11 @@ describe("events/detail action — reportComment", () => {
       ),
     );
 
-    expect(mockSendReportedNotification).toHaveBeenCalledTimes(1);
-    const [admin, reporter, summary, reason] =
-      mockSendReportedNotification.mock.calls[0];
-    expect(admin.email).toBe("admin1@example.com");
-    expect(reporter.email).toBe("test@example.com");
-    expect(summary.quote).toBe("Spam link");
-    expect(reason).toBe("Spam");
+    expect(sentMail.map((mail) => mail.to)).toEqual(["admin1@example.com"]);
+    const body = textOf(sentMail[0]);
+    expect(body).toContain("(test@example.com) reported a comment");
+    expect(body).toContain("reason: Spam");
+    expect(body).toContain("Spam link");
   });
 
   it("does not re-notify admins for a repeat report from the same user", async () => {
@@ -3390,7 +3188,7 @@ describe("events/detail action — reportComment", () => {
     await submit();
     await submit();
 
-    expect(mockSendReportedNotification).toHaveBeenCalledTimes(1);
+    expect(sentMail.map((mail) => mail.to)).toEqual(["admin1@example.com"]);
   });
 });
 

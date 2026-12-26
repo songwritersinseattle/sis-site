@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,6 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { sentAbout } from "~/test/mail";
 import { loader, action } from "~/routes/events/manage/registration";
 import {
   setupDb,
@@ -17,31 +17,6 @@ import {
   stubDbTransactions,
   db,
 } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/lib/events/manageEventContext", () => ({
-  manageEventContext: { _key: "manageEvent" },
-}));
-
-// Raising a capacity promotes people off the waitlist and emails them, which
-// would otherwise go through the app's real mail transport.
-const { mockSendWaitlistPromotion } = vi.hoisted(() => ({
-  mockSendWaitlistPromotion: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
-vi.mock("~/lib/events/emails.server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/lib/events/emails.server")>()),
-  sendWaitlistPromotion: mockSendWaitlistPromotion,
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { and, eq } from "drizzle-orm";
 import { manageEventContext } from "~/lib/events/manageEventContext";
@@ -70,9 +45,6 @@ beforeAll(async () => {
 });
 afterAll(teardownDb);
 beforeEach(resetDb);
-beforeEach(() => {
-  mockSendWaitlistPromotion.mockClear();
-});
 afterEach(rollbackDb);
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -223,7 +195,7 @@ describe("registration action — setTierCapacity", () => {
       where: eq(registrations.id, waiting.id),
     });
     expect(promoted?.status).toBe("confirmed");
-    expect(mockSendWaitlistPromotion).toHaveBeenCalledTimes(1);
+    expect(sentAbout("You're off the waitlist: ")).toHaveLength(1);
   });
 
   it("stores an explicit unlimited override", async () => {

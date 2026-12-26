@@ -26,13 +26,90 @@ Within a worker, each test file's `setupDb()` opens a transaction (`BEGIN`) on a
 
 Test `loader` and `action` functions in isolation by mocking their dependencies. Key patterns:
 
-- Mock `react-router` to stub `redirect`, `Form`, `Link`, etc.
-- Mock `~/lib/db` with chainable `vi.fn()` stubs for Drizzle's fluent API (`.set().where()`, `.from().orderBy()`, etc.)
-- Mock `~/lib/db/authSchema` — tables are just arguments to the mocked DB methods
-- Mock `~/lib/auth-context` using plain objects as keys: `{ userContext: { _key: "user" } }`
+- Don't mock what works as it is. A mock makes the file isolated (above), so reach for one only to replace something that would hit the network or that the test asserts on.
+  - `react-router` loads fine in Node: use the real `redirect` (it returns a `Response`) and context objects.
+  - `~/lib/db`, `~/lib/env`, `~/lib/storage.server`, `~/lib/mail.server`, `~/lib/stripe.server`, `~/lib/auth.server` and `~/lib/auth-client` are already aliased to test doubles in `vitest.config.ts` (see below).
+  - Importing a component doesn't require stubbing it.
+- Put the real `userContext` / `manageEventContext` objects in the args' `context` as keys (e.g. `new Map([[userContext, user]])`).
 - Cast args to `any` via a `makeArgs()` helper to avoid supplying unused route fields
 - **Set `readDbContext` in the args' `context`.** Loaders and actions read their database from `context.get(readDbContext)` (`~/lib/db-context`), not by importing `db`. `readDbContext` is built with `createContext(db)`, but a plain `Map` (or `{ get }`) used as a test context ignores that default, so the loader gets `undefined` and fails with `Cannot read properties of undefined (reading 'query')`, which doesn't point at the cause. Add the test `db` yourself, e.g. `context.set(readDbContext, db)` with `db` from `~/test/db`.
-- If the file mocks `react-router`, the mock needs `createContext: () => ({})`, because `~/lib/db-context` calls it at module load (see the same note for `~/lib/auth-context`).
+
+## Email and Stripe
+
+Don't mock the email or Stripe modules. Both have a shared double, reset before each test.
+
+**Email** (`app/test/mail.ts`): the app's real email code runs, and `@ballast-js/mail`'s `testAdapter()` keeps each message instead of sending it. Assert on what was sent, not on which `send…` function was called:
+
+```ts
+import { sentAbout, sentMail, sentSubjects, textOf } from "~/test/mail";
+
+expect(sentSubjects()).toEqual(["ada@example.com: RSVP confirmed: Open Mic"]);
+expect(sentAbout("New RSVP: ", "host@example.com")).toHaveLength(1);
+expect(textOf(sentMail[0])).toContain("reason: Spam"); // body, unwrapped
+expect(sentMail).toEqual([]); // nothing sent
+```
+
+A job takes `mailTransport` from the same module in its context. To make a send fail, spy on it and restore the spy:
+
+```ts
+const send = vi
+  .spyOn(mailTransport, "sendMail")
+  .mockRejectedValueOnce(new Error("SES down"));
+// ...
+send.mockRestore();
+```
+
+**Stripe** (`app/test/stripe.ts`): `getStripeClient()` returns `stripeClient`. A call that no test has set up throws. Set results in `beforeEach` or in the test, since the reset undoes anything set earlier:
+
+```ts
+import { stripeClient } from "~/test/stripe";
+
+stripeClient.refunds.create.mockResolvedValue({ id: "re_test_1" });
+```
+
+Add a method to the double when the app starts calling a new one.
+
+## Jobs, stored files and uploads
+
+Don't mock a job module or the function that enqueues it. Every queued job is recorded on `queue` (`app/test/jobs.ts`, from `@ballast-js/jobs/testing`'s `testQueue()`), which is emptied before each test:
+
+```ts
+import { queue } from "~/test/jobs";
+
+await action(args);
+expect(queue.queued).toEqual([
+  { jobName: "announceEvent", payload: { eventId } },
+]);
+```
+
+`queue.failNext(error)` makes the next enqueue fail. To run a job instead, use `runJobInline()` (`app/test/runJobInline.ts`). For anything else, such as failing only some jobs, pass your own producer to `withJobProducer()`.
+
+Store files through `fileStore` (`~/lib/storage.server`), not the S3 SDK: tests keep them in memory, emptied before each test.
+
+In a component test, don't mock `directUpload()`: `fakeDirectUploads()` from `@ballast-js/attachments/client/testing` fakes the requests it makes.
+
+## Better Auth
+
+Don't mock `~/lib/auth.server` or `~/lib/auth-user.server`. The first is aliased to a fake (`app/test/auth.ts`, `@ballast-js/auth/testing`'s `fakeAuth()`), signed out before each test:
+
+```ts
+import { auth } from "~/test/auth";
+
+auth.signIn({ user: { id: "u1" }, session: { id: "s1" } });
+auth.api.changePassword.mockResolvedValue(result);
+```
+
+Every `auth.api` method but `getSession`, and `auth.handler`, rejects until a test gives it a result. `getUserWithRoles` is real, so insert the user and roles it should find.
+
+In the browser, `~/lib/auth-client` is aliased to a double (`app/test/authClient.ts`), since the real client builds its methods on the fly and they can't be spied on:
+
+```ts
+import { authClient } from "~/test/authClient";
+
+authClient.signIn.email.mockResolvedValue({ error: null });
+```
+
+For other browser APIs, run the real code and stub what it reaches: `vi.stubGlobal("fetch", ...)` for requests, or `PublicKeyCredential` for passkey support.
 
 ## Component tests for rendered UI (`.component.test.tsx`)
 
@@ -56,10 +133,7 @@ render(<Stub initialEntries={["/admin/users/u2"]} />);
 await screen.findByText("Bob Smith"); // findBy* is async — wait for loader
 ```
 
-Only mock server-side deps that can't run in happy-dom:
-
-- `vi.mock("~/lib/db", () => ({ db: {} }))` — prevents a real DB connection at module load time
-- Schema and drizzle-orm imports are safe to leave unmocked (pure JS objects, no side effects)
+Only mock server-side deps that can't run in happy-dom. `~/lib/db` doesn't need it (it is aliased to `~/test/db`, which doesn't connect until `setupDb()`), and schema and drizzle-orm imports are pure JS objects.
 
 ## Caveats
 

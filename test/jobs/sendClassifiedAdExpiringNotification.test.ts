@@ -7,6 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { mailTransport, sentMail } from "~/test/mail";
 import { eq } from "drizzle-orm";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import {
@@ -16,7 +17,6 @@ import {
   user,
 } from "~/lib/db/schema";
 import { sendClassifiedAdExpiringNotificationJob } from "~/jobs/sendClassifiedAdExpiringNotification";
-import { mockSendMail } from "~/test/mailTransport";
 
 beforeAll(setupDb);
 afterAll(teardownDb);
@@ -55,22 +55,20 @@ async function insertAd(
 }
 
 async function run(adId: number) {
-  const mailTransport = { sendMail: mockSendMail() };
   await sendClassifiedAdExpiringNotificationJob.handler(
     { adId },
     { db, mailTransport, listmonk: null },
   );
-  return mailTransport.sendMail;
 }
 
 describe("sendClassifiedAdExpiringNotificationJob.handler", () => {
   it("emails the poster, naming the ad and when it expires, with a link to renew", async () => {
     const adId = await insertAd();
 
-    const sendMail = await run(adId);
+    await run(adId);
 
-    expect(sendMail).toHaveBeenCalledTimes(1);
-    const [mail] = sendMail.mock.calls[0];
+    expect(sentMail).toHaveLength(1);
+    const [mail] = sentMail;
     expect(mail.to).toBe("pat@example.com");
     expect(mail.subject).toContain("expires on");
     expect(mail.text).toContain("Wanted: bass");
@@ -79,26 +77,31 @@ describe("sendClassifiedAdExpiringNotificationJob.handler", () => {
 
   it("sends nothing for an ad that was renewed since, so it's no longer about to expire", async () => {
     const adId = await insertAd({ expiresAt: inDays(30) });
-    expect(await run(adId)).not.toHaveBeenCalled();
+    await run(adId);
+    expect(sentMail).toEqual([]);
   });
 
   it("sends nothing for an ad that expired, was fulfilled, or no longer exists", async () => {
     const expired = await insertAd({ status: "expired" });
-    expect(await run(expired)).not.toHaveBeenCalled();
+    await run(expired);
+    expect(sentMail).toEqual([]);
 
     await db
       .update(classifiedAds)
       .set({ status: "fulfilled" })
       .where(eq(classifiedAds.id, expired));
-    expect(await run(expired)).not.toHaveBeenCalled();
+    await run(expired);
+    expect(sentMail).toEqual([]);
 
     await db.delete(classifiedAds).where(eq(classifiedAds.id, expired));
-    expect(await run(expired)).not.toHaveBeenCalled();
+    await run(expired);
+    expect(sentMail).toEqual([]);
   });
 
   it("sends nothing for an ad whose expiry has already passed", async () => {
     const adId = await insertAd({ expiresAt: new Date(Date.now() - 1000) });
-    expect(await run(adId)).not.toHaveBeenCalled();
+    await run(adId);
+    expect(sentMail).toEqual([]);
   });
 
   it("sends nothing to a poster who opted out", async () => {
@@ -108,11 +111,13 @@ describe("sendClassifiedAdExpiringNotificationJob.handler", () => {
       notificationType: "classifiedAdExpiring",
       enabled: false,
     });
-    expect(await run(adId)).not.toHaveBeenCalled();
+    await run(adId);
+    expect(sentMail).toEqual([]);
   });
 
   it("sends nothing to a suspended poster", async () => {
     const adId = await insertAd({}, { banned: true });
-    expect(await run(adId)).not.toHaveBeenCalled();
+    await run(adId);
+    expect(sentMail).toEqual([]);
   });
 });

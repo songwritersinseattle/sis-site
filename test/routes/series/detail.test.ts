@@ -1,6 +1,5 @@
 import { recurrenceColumnsFor } from "~/test/recurrence";
 import {
-  vi,
   describe,
   it,
   expect,
@@ -12,17 +11,6 @@ import {
 import { readDbContext } from "~/lib/db-context";
 import { loader } from "~/routes/series/detail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  Link: () => null,
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { eq } from "drizzle-orm";
 import {

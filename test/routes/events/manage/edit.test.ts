@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,6 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { stripeClient } from "~/test/stripe";
 import { loader, action } from "~/routes/events/manage/edit";
 import {
   setupDb,
@@ -18,31 +18,12 @@ import {
   db,
 } from "~/test/db";
 
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-}));
-
-vi.mock("~/lib/events/manageEventContext", () => ({
-  manageEventContext: { _key: "manageEvent" },
-}));
-
-const createRefund = vi.fn<() => Promise<{ id: string }>>(async () => ({
-  id: "re_test_1",
-}));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({ refunds: { create: createRefund } }),
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
+const createRefund = stripeClient.refunds.create;
+beforeEach(() => {
+  createRefund.mockImplementation(async () => ({
+    id: "re_test_1",
+  }));
+});
 
 import { eq } from "drizzle-orm";
 import { manageEventContext } from "~/lib/events/manageEventContext";

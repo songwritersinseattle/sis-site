@@ -7,6 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { mailTransport, sentMail } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import {
   eventCategories,
@@ -19,18 +20,11 @@ import { sendNewEventNotificationJob } from "~/jobs/sendNewEventNotification";
 import { eventTimes } from "~/test/events";
 import { insertAttachment } from "~/test/attachments";
 import { fileStore } from "~/test/storage";
-import { mockSendMail } from "~/test/mailTransport";
 
 beforeAll(setupDb);
 afterAll(teardownDb);
 beforeEach(resetDb);
 afterEach(rollbackDb);
-
-function fakeMailTransport() {
-  return {
-    sendMail: mockSendMail(),
-  };
-}
 
 async function insertEventAndMember(
   eventOverrides: Partial<typeof events.$inferInsert> = {},
@@ -78,15 +72,14 @@ async function insertEventAndMember(
 describe("sendNewEventNotificationJob.handler", () => {
   it("emails the member about the event", async () => {
     const { event, userId } = await insertEventAndMember();
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: event.id, userId },
       { db, mailTransport, listmonk: null },
     );
 
-    expect(mailTransport.sendMail).toHaveBeenCalledTimes(1);
-    const [mail] = mailTransport.sendMail.mock.calls[0];
+    expect(sentMail).toHaveLength(1);
+    const [mail] = sentMail;
     expect(mail.to).toBe("alice@example.com");
     expect(mail.subject).toContain("Test Event");
   });
@@ -107,14 +100,13 @@ describe("sendNewEventNotificationJob.handler", () => {
       email: "jordan@example.com",
     });
     await db.insert(eventHosts).values({ eventId: event.id, userId: "host1" });
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: event.id, userId },
       { db, mailTransport, listmonk: null },
     );
 
-    const [mail] = mailTransport.sendMail.mock.calls[0];
+    const [mail] = sentMail;
     expect(mail.text).toContain("The Blue Moon Tavern");
     expect(mail.text).toContain("Host: Jordan Host");
     expect(mail.text).toContain("Come sing your heart out");
@@ -122,14 +114,13 @@ describe("sendNewEventNotificationJob.handler", () => {
 
   it("omits location, hosts, and description lines when the event has none", async () => {
     const { event, userId } = await insertEventAndMember();
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: event.id, userId },
       { db, mailTransport, listmonk: null },
     );
 
-    const [mail] = mailTransport.sendMail.mock.calls[0];
+    const [mail] = sentMail;
     expect(mail.text).not.toContain("Location:");
     expect(mail.text).not.toContain("Host");
   });
@@ -142,14 +133,13 @@ describe("sendNewEventNotificationJob.handler", () => {
       name: "banner",
       createdById: userId,
     });
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: event.id, userId },
       { db, mailTransport, listmonk: null },
     );
 
-    const [mail] = mailTransport.sendMail.mock.calls[0];
+    const [mail] = sentMail;
     expect(mail.html).toContain(fileStore.url(banner.blob.key));
   });
 
@@ -158,54 +148,50 @@ describe("sendNewEventNotificationJob.handler", () => {
       {},
       { optedIn: false },
     );
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: event.id, userId },
       { db, mailTransport, listmonk: null },
     );
 
-    expect(mailTransport.sendMail).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("no-ops when the event is no longer public", async () => {
     const { event, userId } = await insertEventAndMember({ isPublic: false });
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: event.id, userId },
       { db, mailTransport, listmonk: null },
     );
 
-    expect(mailTransport.sendMail).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("no-ops when the event has been cancelled", async () => {
     const { event, userId } = await insertEventAndMember({
       status: "cancelled",
     });
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: event.id, userId },
       { db, mailTransport, listmonk: null },
     );
 
-    expect(mailTransport.sendMail).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("no-ops when the event no longer exists", async () => {
     await db
       .insert(user)
       .values({ id: "u1", name: "Alice", email: "alice@example.com" });
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: 999999, userId: "u1" },
       { db, mailTransport, listmonk: null },
     );
 
-    expect(mailTransport.sendMail).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("no-ops when the member no longer exists", async () => {
@@ -226,13 +212,12 @@ describe("sendNewEventNotificationJob.handler", () => {
         title: "Test Event",
       })
       .returning();
-    const mailTransport = fakeMailTransport();
 
     await sendNewEventNotificationJob.handler(
       { eventId: event.id, userId: "no-such-user" },
       { db, mailTransport, listmonk: null },
     );
 
-    expect(mailTransport.sendMail).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 });

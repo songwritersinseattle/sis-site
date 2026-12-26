@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,6 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { sentAbout } from "~/test/mail";
 import { readDbContext } from "~/lib/db-context";
 import { loader, action } from "~/routes/events/manage/attendees";
 import {
@@ -20,54 +20,8 @@ import {
   insertTestUser,
 } from "~/test/db";
 
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-  abilityContext: { _key: "ability" },
-}));
-
-vi.mock("~/lib/events/manageEventContext", () => ({
-  manageEventContext: { _key: "manageEvent" },
-}));
-
-// acceptPerformerRequestAndNotify/rejectPerformerRequestAndNotify
-// (applicationNotifications.server.ts) pull in emails.server.ts's
-// env-validated mail transport — mocked so this file doesn't need real
-// env vars just to import the route module.
-vi.mock("~/lib/events/emails.server", () => ({
-  notifyEventReviewers: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  sendHostApplicationDecidedNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  sendRsvpConfirmation: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  sendRsvpCancellation: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
-
 // A manually recorded (cash/check) payment must never reach Stripe — if
 // anything tries to build a client, the test fails loudly.
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => {
-    throw new Error("Stripe must not be used for a manual registration");
-  },
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { and, eq } from "drizzle-orm";
 import { userContext } from "~/lib/auth-context";
@@ -84,10 +38,6 @@ import {
   registrationTiers,
   registrations,
 } from "~/lib/db/schema";
-import {
-  sendRsvpCancellation,
-  sendRsvpConfirmation,
-} from "~/lib/events/emails.server";
 import { addEventHostByEmail } from "~/lib/events/hosts.server";
 import { insertEvent, insertUser } from "./testFixtures";
 import { eventTimes } from "~/test/events";
@@ -876,11 +826,6 @@ describe("attendees action — registerMember", () => {
     );
   }
 
-  beforeEach(() => {
-    vi.mocked(sendRsvpConfirmation).mockClear();
-    vi.mocked(sendRsvpCancellation).mockClear();
-  });
-
   it("registers the member and records the cash payment without touching Stripe", async () => {
     const { event, tierId } = await insertEventWithRsvpTier({ price: 2000 });
     await insertUser("admin1", "admin@example.com", "Admin");
@@ -908,7 +853,7 @@ describe("attendees action — registerMember", () => {
       stripePaymentIntentId: null,
       recordedByUserId: "admin1",
     });
-    expect(sendRsvpConfirmation).toHaveBeenCalledOnce();
+    expect(sentAbout("RSVP confirmed: ", "member@example.com")).toHaveLength(1);
   });
 
   it("registers without a payment row when nothing was paid", async () => {
@@ -1057,7 +1002,7 @@ describe("attendees action — cancelRegistration", () => {
       where: eq(registrations.id, registrationId),
     });
     expect(registration?.status).toBe("cancelled");
-    expect(sendRsvpCancellation).toHaveBeenCalledOnce();
+    expect(sentAbout("RSVP cancelled: ", "member@example.com")).toHaveLength(1);
   });
 
   it("won't cancel a registration that belongs to a different event", async () => {

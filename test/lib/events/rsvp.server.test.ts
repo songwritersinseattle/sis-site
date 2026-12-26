@@ -6,8 +6,8 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { stripeClient } from "~/test/stripe";
 import { and, eq } from "drizzle-orm";
 import {
   setupDb,
@@ -51,32 +51,24 @@ import { defineAbilitiesFor } from "~/lib/abilities";
 const memberAbility = (id: string) => defineAbilitiesFor({ id, roles: [] });
 
 let paymentIntentCounter = 0;
-const cancelPaymentIntent = vi.fn<() => Promise<object>>(async () => ({}));
-const createRefund = vi.fn<() => Promise<{ id: string }>>(async () => ({
-  id: "re_test_1",
-}));
-const createPaymentIntent = vi.fn<
-  () => Promise<{
-    id: string;
-    client_secret: string;
-    status: string;
-  }>
->(async () => ({
-  id: `pi_test_${++paymentIntentCounter}`,
-  client_secret: `secret_${paymentIntentCounter}`,
-  status: "succeeded",
-}));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    paymentIntents: {
-      create: createPaymentIntent,
-      cancel: cancelPaymentIntent,
-    },
-    refunds: {
-      create: createRefund,
-    },
-  }),
-}));
+const cancelPaymentIntent = stripeClient.paymentIntents.cancel;
+beforeEach(() => {
+  cancelPaymentIntent.mockImplementation(async () => ({}));
+});
+const createRefund = stripeClient.refunds.create;
+beforeEach(() => {
+  createRefund.mockImplementation(async () => ({
+    id: "re_test_1",
+  }));
+});
+const createPaymentIntent = stripeClient.paymentIntents.create;
+beforeEach(() => {
+  createPaymentIntent.mockImplementation(async () => ({
+    id: `pi_test_${++paymentIntentCounter}`,
+    client_secret: `secret_${paymentIntentCounter}`,
+    status: "succeeded",
+  }));
+});
 
 beforeAll(async () => {
   await setupDb();

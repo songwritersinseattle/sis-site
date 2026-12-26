@@ -1,6 +1,5 @@
 import { recurrenceColumnsFor } from "~/test/recurrence";
 import {
-  vi,
   describe,
   it,
   expect,
@@ -13,15 +12,6 @@ import { readDbContext } from "~/lib/db-context";
 import { loader } from "~/routes/series/index";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { getUpcomingDates } from "~/lib/events/schedule";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  Link: () => null,
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { eventSeries, eventCategories, events } from "~/lib/db/schema";
 import { eventTimes } from "~/test/events";

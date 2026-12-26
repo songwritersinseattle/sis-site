@@ -1,30 +1,15 @@
-import { vi, describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
+import { queue } from "~/test/jobs";
+import { env } from "~/lib/env";
 import { userContext } from "~/lib/auth-context";
 import { loader, action } from "~/routes/my-account/profile";
 
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  useActionData: () => undefined,
-  Link: () => null,
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-vi.mock("~/components/Forms", () => ({
-  Form: () => null,
-  TextField: () => null,
-}));
-
-const enqueueListmonkSync = vi
-  .fn<(...args: unknown[]) => Promise<void>>()
-  .mockResolvedValue(undefined);
-vi.mock("~/lib/listmonk.server", () => ({
-  enqueueListmonkSync: (...args: Parameters<typeof enqueueListmonkSync>) =>
-    enqueueListmonkSync(...args),
-}));
+beforeEach(() => {
+  env.LISTMONK_URL = "https://listmonk.example.com";
+  env.LISTMONK_API_USER = "api";
+  env.LISTMONK_API_KEY = "key";
+  env.LISTMONK_LIST_ID = "1";
+});
 
 // ── db setup ─────────────────────────────────────────────────────────────────
 
@@ -129,10 +114,6 @@ function makePostRequest(fields: Record<string, string>): Request {
 }
 
 describe("my-account/profile action — updateProfile", () => {
-  beforeEach(() => {
-    enqueueListmonkSync.mockClear();
-  });
-
   it("syncs the member to Listmonk with their current opt-in status", async () => {
     await db.insert(userTable).values({
       id: "u1",
@@ -164,10 +145,13 @@ describe("my-account/profile action — updateProfile", () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
 
-    expect(enqueueListmonkSync).toHaveBeenCalledWith({
-      email: "alice@example.com",
-      name: "Alice Updated",
-      mailingListOptIn: true,
+    expect(queue.queued).toContainEqual({
+      jobName: "syncListmonkSubscriber",
+      payload: {
+        email: "alice@example.com",
+        name: "Alice Updated",
+        mailingListOptIn: true,
+      },
     });
   });
 
@@ -224,10 +208,6 @@ describe("my-account/profile action — updateProfile", () => {
 });
 
 describe("my-account/profile action — updateMailingListPreference", () => {
-  beforeEach(() => {
-    enqueueListmonkSync.mockClear();
-  });
-
   it("opts a user in and syncs the change to Listmonk", async () => {
     await db.insert(userTable).values({
       id: "u1",
@@ -259,10 +239,13 @@ describe("my-account/profile action — updateMailingListPreference", () => {
     });
     expect(updated?.mailingListOptIn).toBe(true);
 
-    expect(enqueueListmonkSync).toHaveBeenCalledWith({
-      email: "alice@example.com",
-      name: "Alice",
-      mailingListOptIn: true,
+    expect(queue.queued).toContainEqual({
+      jobName: "syncListmonkSubscriber",
+      payload: {
+        email: "alice@example.com",
+        name: "Alice",
+        mailingListOptIn: true,
+      },
     });
   });
 

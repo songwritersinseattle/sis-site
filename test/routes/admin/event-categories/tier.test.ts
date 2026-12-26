@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -9,7 +8,6 @@ import {
   afterEach,
 } from "vitest";
 import { readDbContext } from "~/lib/db-context";
-import type { FetcherSubmitFunction } from "react-router";
 import { loader, action } from "~/routes/admin/event-categories/tier";
 import {
   setupDb,
@@ -19,23 +17,6 @@ import {
   stubDbTransactions,
   db,
 } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  Link: () => null,
-  useFetcher: () => ({
-    submit: vi.fn<FetcherSubmitFunction>(),
-    state: "idle",
-    data: undefined,
-  }),
-}));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-vi.mock("~/lib/form-contexts", () => ({ useAppForm: () => ({}) }));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { eq } from "drizzle-orm";
 import {

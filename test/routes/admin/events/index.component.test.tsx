@@ -1,14 +1,10 @@
 // @vitest-environment happy-dom
-import { vi, describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { Profiler } from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
 import AdminEvents from "~/routes/admin/events/index";
-
-// The route imports its server-side action, which pulls in the event
-// lifecycle code and, through it, the mail transport.
-vi.mock("~/lib/events/emails.server", () => ({}));
 
 afterEach(cleanup);
 

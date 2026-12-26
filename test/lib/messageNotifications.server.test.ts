@@ -6,28 +6,16 @@ import {
   describe,
   expect,
   it,
-  vi,
 } from "vitest";
+import { queue } from "~/test/jobs";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { conversationParticipants, conversations, user } from "~/lib/db/schema";
 import { enqueueNewMessageNotifications } from "~/lib/messageNotifications.server";
-
-const { performMock } = vi.hoisted(() => ({
-  performMock: vi.fn<(payload: unknown) => Promise<void>>(),
-}));
-
-vi.mock("~/jobs/sendNewMessageNotification", () => ({
-  sendNewMessageNotificationJob: { perform: performMock },
-}));
 
 beforeAll(setupDb);
 afterAll(teardownDb);
 beforeEach(resetDb);
 afterEach(rollbackDb);
-
-beforeEach(() => {
-  performMock.mockClear();
-});
 
 async function insertTwoPartyConversation() {
   await db.insert(user).values([
@@ -51,12 +39,16 @@ describe("enqueueNewMessageNotifications", () => {
 
     await enqueueNewMessageNotifications(conversationId, 1, "sender");
 
-    expect(performMock).toHaveBeenCalledTimes(1);
-    expect(performMock).toHaveBeenCalledWith({
-      conversationId,
-      messageId: 1,
-      recipientUserId: "recipient",
-    });
+    expect(queue.queued).toEqual([
+      {
+        jobName: "sendNewMessageNotification",
+        payload: {
+          conversationId,
+          messageId: 1,
+          recipientUserId: "recipient",
+        },
+      },
+    ]);
   });
 
   it("performs nothing when there are no other participants", async () => {
@@ -73,6 +65,6 @@ describe("enqueueNewMessageNotifications", () => {
 
     await enqueueNewMessageNotifications(conversation.id, 1, "sender");
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queue.queued).toEqual([]);
   });
 });

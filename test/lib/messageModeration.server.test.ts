@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,6 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { sentMail, sentSubjects, textOf } from "~/test/mail";
 import { eq } from "drizzle-orm";
 import {
   setupDb,
@@ -17,12 +17,6 @@ import {
   stubDbTransactions,
   db,
 } from "~/test/db";
-
-vi.mock("~/lib/events/emails.server", () => ({
-  sendReportedNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
 
 import { user, userRoles, messages, reports } from "~/lib/db/schema";
 import {
@@ -39,7 +33,6 @@ import {
   reportTarget,
   resolveReports,
 } from "~/lib/reports.server";
-import { sendReportedNotification } from "~/lib/events/emails.server";
 import { defineAbilitiesFor } from "~/lib/abilities";
 
 // What the route hands in: a signed-in member with no special roles.
@@ -301,21 +294,11 @@ describe("notifyReported for messages", () => {
     const { messageId } = await startThread("secret words");
     await insertUsers(["admin"]);
     await db.insert(userRoles).values({ userId: "admin", role: "superadmin" });
-    vi.mocked(sendReportedNotification).mockClear();
 
     await notifyReported({ kind: "message", messageId }, "u2", "rude");
 
-    expect(sendReportedNotification).toHaveBeenCalledTimes(1);
-    expect(sendReportedNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "admin@example.com" }),
-      expect.objectContaining({ email: "u2@example.com" }),
-      {
-        subject: "Message reported",
-        description: "a message",
-        url: "/admin/users/message-reports",
-        ctaLabel: "Review in moderation queue",
-      },
-      "rude",
-    );
+    expect(sentMail).toHaveLength(1);
+    expect(sentSubjects()).toEqual(["admin@example.com: Message reported"]);
+    expect(textOf(sentMail[0])).not.toContain("secret words");
   });
 });

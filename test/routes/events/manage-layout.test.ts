@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -11,27 +10,6 @@ import {
 import { loader } from "~/routes/events/manage-layout";
 import { manageEventMiddleware } from "~/lib/events/manageEventMiddleware.server";
 import { setupDb, teardownDb, resetDb, rollbackDb } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Link: () => null,
-  NavLink: () => null,
-  Outlet: () => null,
-}));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-  abilityContext: { _key: "ability" },
-}));
-
-vi.mock("~/lib/events/manageEventContext", () => ({
-  manageEventContext: { _key: "manageEvent" },
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { userContext } from "~/lib/auth-context";
 import { manageEventContext } from "~/lib/events/manageEventContext";

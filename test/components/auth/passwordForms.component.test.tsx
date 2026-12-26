@@ -4,20 +4,13 @@ import type { ComponentType } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { createRoutesStub } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import ForgotPasswordUI from "~/components/auth/ForgotPasswordUI";
 import LoginUI from "~/components/auth/LoginUI";
 import ResetPasswordUI from "~/components/auth/ResetPasswordUI";
 import SignupPasskeyUI from "~/components/auth/SignupPasskeyUI";
 import SignupUI from "~/components/auth/SignupUI";
 import MyAccountSecurity from "~/routes/my-account/security";
-
-vi.mock("~/lib/db", () => ({ db: {} }));
-vi.mock("~/lib/auth.server", () => ({ auth: {} }));
-vi.mock("~/lib/auth-client", () => ({ authClient: { signIn: {} } }));
-vi.mock("@simplewebauthn/browser", () => ({
-  browserSupportsWebAuthnAutofill: async () => false,
-}));
 
 const securityData = {
   email: "alice@example.com",

@@ -75,6 +75,22 @@ export default defineConfig({
         find: /^~\/lib\/env$/,
         replacement: path.resolve(import.meta.dirname, "app/test/env"),
       },
+      {
+        find: /^~\/lib\/mail\.server$/,
+        replacement: path.resolve(import.meta.dirname, "app/test/mail"),
+      },
+      {
+        find: /^~\/lib\/stripe\.server$/,
+        replacement: path.resolve(import.meta.dirname, "app/test/stripe"),
+      },
+      {
+        find: /^~\/lib\/auth\.server$/,
+        replacement: path.resolve(import.meta.dirname, "app/test/auth"),
+      },
+      {
+        find: /^~\/lib\/auth-client$/,
+        replacement: path.resolve(import.meta.dirname, "app/test/authClient"),
+      },
       { find: "~", replacement: path.resolve(import.meta.dirname, "app") },
     ],
   },

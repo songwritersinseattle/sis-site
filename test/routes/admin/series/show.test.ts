@@ -1,6 +1,6 @@
 import { recurrenceColumnsFor } from "~/test/recurrence";
+import { stripeClient } from "~/test/stripe";
 import {
-  vi,
   describe,
   it,
   expect,
@@ -22,51 +22,10 @@ import {
   insertTestUser,
 } from "~/test/db";
 
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Link: () => null,
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-const createRefund = vi.hoisted(() =>
-  vi.fn<() => Promise<{ id: string }>>(async () => ({ id: "re_test_1" })),
-);
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({ refunds: { create: createRefund } }),
-}));
-
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-  abilityContext: { _key: "ability" },
-}));
-
-vi.mock("~/lib/events/schedule", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/lib/events/schedule")>()),
-  describeRRule: () => "every month on 2nd Saturday",
-  mergeScheduleWithEvents: () => [],
-}));
-
-// acceptPerformerRequestAndNotify/rejectPerformerRequestAndNotify
-// (applicationNotifications.server.ts) pull in emails.server.ts's
-// env-validated mail transport — mocked so this file doesn't need real
-// env vars just to import the route module.
-vi.mock("~/lib/events/emails.server", () => ({
-  notifyEventReviewers: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  sendHostApplicationDecidedNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
+const createRefund = stripeClient.refunds.create;
+beforeEach(() => {
+  createRefund.mockImplementation(async () => ({ id: "re_test_1" }));
+});
 
 import {
   eventSeries,

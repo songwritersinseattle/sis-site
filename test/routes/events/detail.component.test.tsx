@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { vi, describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import {
   cleanup,
   render,
@@ -9,27 +9,10 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
-import type {
-  sendRsvpConfirmation,
-  sendRsvpCancellation,
-} from "~/lib/events/emails.server";
 import EventDetailPage from "~/routes/events/detail";
 import type { EventComment } from "~/lib/events/comments.server";
 import type { CommentReportSummary } from "~/lib/events/commentModeration.server";
 import { eventTimes } from "~/test/events";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-// The route module's top-level imports reach into server-only code (db, env,
-// email sending) that isn't safe to load in a component test — stub it out
-// the same way detail.test.ts does, since createRoutesStub only replaces the
-// loader/action, not the module's static imports.
-
-vi.mock("~/lib/db", () => ({ db: {} }));
-vi.mock("~/lib/form-submissions.server", () => ({}));
-vi.mock("~/lib/events/emails.server", () => ({
-  sendRsvpConfirmation: vi.fn<typeof sendRsvpConfirmation>(),
-  sendRsvpCancellation: vi.fn<typeof sendRsvpCancellation>(),
-}));
 
 afterEach(cleanup);
 

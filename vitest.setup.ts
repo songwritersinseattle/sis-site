@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, vi } from "vitest";
+import { auth } from "~/test/auth";
+import { resetAuthClient } from "~/test/authClient";
 import { resetEnv } from "~/test/env";
+import { queue } from "~/test/jobs";
+import { resetMail } from "~/test/mail";
 import { resetStorage } from "~/test/storage";
+import { resetStripe } from "~/test/stripe";
 
 // ~/lib/env is aliased to ~/test/env in vitest.config.ts, so every test gets
 // safe dummy values instead of the real env.ts parsing process.env (which
@@ -12,6 +17,16 @@ beforeEach(resetEnv);
 // The uploads bucket (~/lib/storage.server is aliased to ~/test/storage) starts empty
 // for every test too.
 beforeEach(resetStorage);
+// Mail goes to memory (~/lib/mail.server is aliased to ~/test/mail) and Stripe
+// is a double (~/lib/stripe.server is aliased to ~/test/stripe).
+beforeEach(resetMail);
+beforeEach(resetStripe);
+// Better Auth is a fake, signed out (~/lib/auth.server is aliased to ~/test/auth),
+// and queued jobs are recorded.
+beforeEach(() => auth.reset());
+beforeEach(queue.reset);
+// The browser's auth client is a double (~/test/authClient).
+beforeEach(resetAuthClient);
 
 // Sentry isn't initialised under test, so every call is a no-op anyway, but
 // importing the SDK to find that out cost about 150ms in each of the files

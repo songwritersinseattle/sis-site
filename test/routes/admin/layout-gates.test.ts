@@ -2,25 +2,12 @@ import {
   describe,
   it,
   expect,
-  vi,
   beforeAll,
   afterAll,
   beforeEach,
   afterEach,
 } from "vitest";
 import { setupDb, teardownDb, resetDb, rollbackDb } from "~/test/db";
-
-vi.mock("~/lib/auth.server", () => ({ auth: { api: {} } }));
-vi.mock("~/lib/auth-user.server", () => ({
-  getUserWithRoles: vi.fn<() => null>(),
-}));
-// The route modules pull in a lot (db, forms); only their `middleware` matters.
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  Outlet: () => null,
-  Link: () => null,
-  redirect: () => new Response(null, { status: 302 }),
-}));
 
 import { userContext } from "~/lib/auth-context";
 import { middleware as usersGate } from "~/routes/admin/users-layout";

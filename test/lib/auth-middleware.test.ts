@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,9 +7,9 @@ import {
   afterAll,
   afterEach,
 } from "vitest";
-import { setupDb, teardownDb, resetDb, rollbackDb } from "~/test/db";
-import { auth } from "~/lib/auth.server";
-import { getUserWithRoles } from "~/lib/auth-user.server";
+import { db, setupDb, teardownDb, resetDb, rollbackDb } from "~/test/db";
+import { user as userTable } from "~/lib/db/authSchema";
+import { auth } from "~/test/auth";
 import { userContext, sessionContext } from "~/lib/auth-context";
 import {
   authMiddleware,
@@ -21,31 +20,9 @@ import {
   readOnlyWhileImpersonatingMiddleware,
 } from "~/lib/auth-middleware";
 
-// Mock the auth server (would hit a real DB/auth service otherwise)
-vi.mock("~/lib/auth.server", () => ({
-  auth: {
-    api: {
-      getSession: vi.fn<typeof auth.api.getSession>(),
-    },
-    // authMiddleware checks that Better Auth signs with BETTER_AUTH_SECRET's current secret
-    get $context() {
-      return import("~/lib/env").then(({ env }) => ({
-        secret: env.BETTER_AUTH_SECRET.split(",")[0],
-      }));
-    },
-  },
-}));
-
-// Mock getUserWithRoles — authMiddleware delegates the user-row + roles
-// lookup to it; return null by default (test cases override as needed).
-vi.mock("~/lib/auth-user.server", () => ({
-  getUserWithRoles: vi.fn<typeof getUserWithRoles>().mockResolvedValue(null),
-}));
-
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-const mockGetSession = vi.mocked(auth.api.getSession);
-const mockGetUserWithRoles = vi.mocked(getUserWithRoles);
+const mockGetSession = auth.api.getSession;
 
 /** Create a Request pointing at the given URL (default: http://localhost/admin) */
 function makeRequest(url = "http://localhost/admin") {
@@ -93,32 +70,32 @@ afterAll(teardownDb);
 beforeEach(resetDb);
 afterEach(rollbackDb);
 
-describe("authMiddleware", () => {
-  beforeEach(() => vi.clearAllMocks());
+async function insertUser(fields: Partial<typeof userTable.$inferInsert> = {}) {
+  await db.insert(userTable).values({
+    id: "u1",
+    name: "Alice",
+    email: "alice@example.com",
+    ...fields,
+  });
+}
 
-  it("delegates to getUserWithRoles and sets user + session in context when a session exists", async () => {
+describe("authMiddleware", () => {
+  it("loads the user and their roles, and sets user + session in context when a session exists", async () => {
     const session = { id: "s1", userId: "u1" };
-    const authUser = {
-      id: "u1",
-      name: "Alice",
-      email: "alice@example.com",
-      image: "https://example.com/avatar.png",
-      emailVerified: false,
-      createdAt: new Date("2024-01-01"),
-      updatedAt: new Date("2024-01-01"),
-      roles: [],
-    };
     mockGetSession.mockResolvedValue({
       headers: new Headers(),
       response: { user: { id: "u1" }, session },
     } as never);
-    mockGetUserWithRoles.mockResolvedValue(authUser as never);
+    await insertUser();
 
     const ctx = makeContext();
     await authMiddleware(makeArgs(makeRequest(), ctx), next);
 
-    expect(mockGetUserWithRoles).toHaveBeenCalledWith("u1");
-    expect(ctx.get(userContext)).toEqual(authUser);
+    expect(ctx.get(userContext)).toMatchObject({
+      id: "u1",
+      name: "Alice",
+      roles: [],
+    });
     expect(ctx.get(sessionContext)).toEqual(session);
   });
 
@@ -130,7 +107,6 @@ describe("authMiddleware", () => {
         session: { id: "s1", userId: "u1" },
       },
     } as never);
-    mockGetUserWithRoles.mockResolvedValue(null);
 
     const ctx = makeContext();
     await authMiddleware(makeArgs(makeRequest(), ctx), next);
@@ -155,7 +131,7 @@ describe("authMiddleware", () => {
     ]);
   });
 
-  it("sets user and session to null and skips the roles lookup when there is no session", async () => {
+  it("sets user and session to null when there is no session", async () => {
     mockGetSession.mockResolvedValue({
       headers: new Headers(),
       response: null,
@@ -166,7 +142,6 @@ describe("authMiddleware", () => {
 
     expect(ctx.get(userContext)).toBeNull();
     expect(ctx.get(sessionContext)).toBeNull();
-    expect(mockGetUserWithRoles).not.toHaveBeenCalled();
   });
 });
 

@@ -1,18 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { queue } from "~/test/jobs";
 import { env } from "~/lib/env";
 import { enqueueListmonkSync } from "~/lib/listmonk.server";
-
-const { performMock } = vi.hoisted(() => ({
-  performMock: vi.fn<(payload: unknown) => Promise<void>>(),
-}));
-
-vi.mock("~/jobs/syncListmonkSubscriber", () => ({
-  syncListmonkSubscriberJob: { perform: performMock },
-}));
-
-beforeEach(() => {
-  performMock.mockClear();
-});
 
 describe("enqueueListmonkSync", () => {
   it("does nothing when Listmonk isn't configured", async () => {
@@ -22,7 +11,7 @@ describe("enqueueListmonkSync", () => {
       mailingListOptIn: true,
     });
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queue.queued).toEqual([]);
   });
 
   describe("when configured", () => {
@@ -40,12 +29,16 @@ describe("enqueueListmonkSync", () => {
         mailingListOptIn: true,
       });
 
-      expect(performMock).toHaveBeenCalledTimes(1);
-      expect(performMock).toHaveBeenCalledWith({
-        email: "alice@example.com",
-        name: "Alice",
-        mailingListOptIn: true,
-      });
+      expect(queue.queued).toEqual([
+        {
+          jobName: "syncListmonkSubscriber",
+          payload: {
+            email: "alice@example.com",
+            name: "Alice",
+            mailingListOptIn: true,
+          },
+        },
+      ]);
     });
   });
 });

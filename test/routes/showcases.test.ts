@@ -1,6 +1,5 @@
 import { recurrenceColumnsFor } from "~/test/recurrence";
 import {
-  vi,
   describe,
   it,
   expect,
@@ -14,32 +13,6 @@ import { loader, action } from "~/routes/showcases";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { getUpcomingDates } from "~/lib/events/schedule";
 import { userContext } from "~/lib/auth-context";
-import type { sendFormSubmissionEmail } from "~/lib/form-submissions.server";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Form: () => null,
-  Link: () => null,
-  useActionData: () => null,
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
-const { mockSendFormSubmissionEmail } = vi.hoisted(() => ({
-  mockSendFormSubmissionEmail: vi
-    .fn<typeof sendFormSubmissionEmail>()
-    .mockResolvedValue(undefined),
-}));
-
-vi.mock("~/lib/form-submissions.server", () => ({
-  sendFormSubmissionEmail: mockSendFormSubmissionEmail,
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { and, eq } from "drizzle-orm";
 import {
@@ -57,9 +30,7 @@ import { eventLocalSchedule } from "~/lib/events/eventTime";
 
 beforeAll(setupDb);
 afterAll(teardownDb);
-beforeEach(() => {
-  mockSendFormSubmissionEmail.mockClear();
-});
+beforeEach(() => {});
 beforeEach(resetDb);
 afterEach(rollbackDb);
 

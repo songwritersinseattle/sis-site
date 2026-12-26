@@ -1,9 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
-
-vi.mock("react-router", () => ({
-  redirect: (url: string, status: number) =>
-    new Response(null, { status, headers: { Location: url } }),
-}));
+import { describe, it, expect } from "vitest";
 
 import { loader } from "~/routes/admin/series/events/edit";
 

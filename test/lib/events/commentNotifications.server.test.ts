@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,36 +7,8 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { sentMail, sentSubjects, textOf } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
-import type {
-  sendHostCommentNotification,
-  sendEventCommentNotification,
-  sendCommentReplyNotification,
-} from "~/lib/events/emails.server";
-
-const {
-  mockSendHostCommentNotification,
-  mockSendEventCommentNotification,
-  mockSendCommentReplyNotification,
-} = vi.hoisted(() => ({
-  mockSendHostCommentNotification: vi
-    .fn<typeof sendHostCommentNotification>()
-    .mockResolvedValue(undefined),
-  mockSendEventCommentNotification: vi
-    .fn<typeof sendEventCommentNotification>()
-    .mockResolvedValue(undefined),
-  mockSendCommentReplyNotification: vi
-    .fn<typeof sendCommentReplyNotification>()
-    .mockResolvedValue(undefined),
-}));
-
-// A full (not partial) mock — nothing here needs the real emails.server.ts
-// module, so this also sidesteps having to mock ~/lib/env for mail.server.ts.
-vi.mock("~/lib/events/emails.server", () => ({
-  sendHostCommentNotification: mockSendHostCommentNotification,
-  sendEventCommentNotification: mockSendEventCommentNotification,
-  sendCommentReplyNotification: mockSendCommentReplyNotification,
-}));
 
 import {
   eventCategories,
@@ -54,11 +25,6 @@ import { eventTimes } from "~/test/events";
 
 beforeAll(setupDb);
 afterAll(teardownDb);
-beforeEach(() => {
-  mockSendHostCommentNotification.mockClear();
-  mockSendEventCommentNotification.mockClear();
-  mockSendCommentReplyNotification.mockClear();
-});
 beforeEach(resetDb);
 afterEach(rollbackDb);
 
@@ -146,11 +112,10 @@ describe("notifyCommentPosted", () => {
 
     await notifyCommentPosted(comment);
 
-    expect(mockSendHostCommentNotification).toHaveBeenCalledTimes(1);
-    const [host, , , , commentBody] =
-      mockSendHostCommentNotification.mock.calls[0];
-    expect(host.email).toBe("host1@example.com");
-    expect(commentBody).toBe("A comment");
+    expect(sentSubjects()).toEqual([
+      expect.stringMatching(/^host1@example\.com: New comment: /),
+    ]);
+    expect(textOf(sentMail[0])).toContain("A comment");
   });
 
   it("does not notify the comment's own author", async () => {
@@ -161,7 +126,7 @@ describe("notifyCommentPosted", () => {
 
     await notifyCommentPosted(comment);
 
-    expect(mockSendHostCommentNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("notifies confirmed attendees about a new top-level comment", async () => {
@@ -173,9 +138,10 @@ describe("notifyCommentPosted", () => {
 
     await notifyCommentPosted(comment);
 
-    expect(mockSendEventCommentNotification).toHaveBeenCalledTimes(1);
-    const [attendee] = mockSendEventCommentNotification.mock.calls[0];
-    expect(attendee.email).toBe("attendee1@example.com");
+    expect(sentSubjects()).toEqual([
+      expect.stringMatching(/^attendee1@example\.com: New comment: /),
+    ]);
+    expect(textOf(sentMail[0])).toContain("which you're attending");
   });
 
   it("notifies a host as a host only, not also as an attendee", async () => {
@@ -188,8 +154,10 @@ describe("notifyCommentPosted", () => {
 
     await notifyCommentPosted(comment);
 
-    expect(mockSendHostCommentNotification).toHaveBeenCalledTimes(1);
-    expect(mockSendEventCommentNotification).not.toHaveBeenCalled();
+    expect(sentSubjects()).toEqual([
+      expect.stringMatching(/^host1@example\.com: New comment: /),
+    ]);
+    expect(textOf(sentMail[0])).not.toContain("which you're attending");
   });
 
   it("respects a host's hostComment opt-out", async () => {
@@ -202,7 +170,7 @@ describe("notifyCommentPosted", () => {
 
     await notifyCommentPosted(comment);
 
-    expect(mockSendHostCommentNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("respects an attendee's eventComment opt-out", async () => {
@@ -215,7 +183,7 @@ describe("notifyCommentPosted", () => {
 
     await notifyCommentPosted(comment);
 
-    expect(mockSendEventCommentNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("notifies a thread participant as a participant only, even if they also host the event", async () => {
@@ -234,15 +202,12 @@ describe("notifyCommentPosted", () => {
     });
     await notifyCommentPosted(reply);
 
-    expect(mockSendCommentReplyNotification).toHaveBeenCalledTimes(1);
-    const [participant] = mockSendCommentReplyNotification.mock.calls[0];
-    expect(participant.email).toBe("original@example.com");
-
     // "host1" isn't part of the thread, so they still get the plain host
     // notification — only "original" is deduped onto commentReply instead.
-    expect(mockSendHostCommentNotification).toHaveBeenCalledTimes(1);
-    const [host] = mockSendHostCommentNotification.mock.calls[0];
-    expect(host.email).toBe("host1@example.com");
+    expect(sentSubjects().sort()).toEqual([
+      expect.stringMatching(/^host1@example\.com: New comment: /),
+      expect.stringMatching(/^original@example\.com: New reply: /),
+    ]);
   });
 
   it("notifies a thread participant who isn't the immediate parent's author", async () => {
@@ -260,13 +225,10 @@ describe("notifyCommentPosted", () => {
     });
     await notifyCommentPosted(lastReply);
 
-    expect(mockSendCommentReplyNotification).toHaveBeenCalledTimes(2);
-    const notifiedEmails = mockSendCommentReplyNotification.mock.calls
-      .map(([participant]) => participant.email)
-      .sort();
-    expect(notifiedEmails).toEqual(
-      ["original@example.com", "midReplier@example.com"].sort(),
-    );
+    expect(sentSubjects().sort()).toEqual([
+      expect.stringMatching(/^midReplier@example\.com: New reply: /),
+      expect.stringMatching(/^original@example\.com: New reply: /),
+    ]);
   });
 
   it("respects a thread participant's commentReply opt-out", async () => {
@@ -281,7 +243,7 @@ describe("notifyCommentPosted", () => {
     });
     await notifyCommentPosted(reply);
 
-    expect(mockSendCommentReplyNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("sends no notifications for a comment that isn't visible", async () => {
@@ -295,8 +257,6 @@ describe("notifyCommentPosted", () => {
 
     await notifyCommentPosted(comment);
 
-    expect(mockSendHostCommentNotification).not.toHaveBeenCalled();
-    expect(mockSendEventCommentNotification).not.toHaveBeenCalled();
-    expect(mockSendCommentReplyNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 });

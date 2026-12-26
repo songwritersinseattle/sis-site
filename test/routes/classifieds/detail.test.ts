@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,16 +7,8 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
-// Reporting emails admins; keep the real module for everything else.
-vi.mock("~/lib/events/emails.server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/lib/events/emails.server")>()),
-  sendReportedNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
-
+import { sentAbout } from "~/test/mail";
 import { action, loader } from "~/routes/classifieds/detail";
-import { sendReportedNotification } from "~/lib/events/emails.server";
 import { readDbContext } from "~/lib/db-context";
 import { userContext } from "~/lib/auth-context";
 import {
@@ -241,7 +232,6 @@ describe("classifieds detail: reporting", () => {
     });
     await db.insert(userRoles).values({ userId: "admin", role: "superadmin" });
     const adId = await insertAd(poster);
-    vi.mocked(sendReportedNotification).mockClear();
 
     expect(
       (await loader(makeArgs(reporter, String(adId)))).ad.alreadyReported,
@@ -252,7 +242,9 @@ describe("classifieds detail: reporting", () => {
     );
     expect(first).toEqual({ ok: true, isNew: true });
     expect(await db.select().from(reports)).toHaveLength(1);
-    expect(sendReportedNotification).toHaveBeenCalledTimes(1);
+    expect(
+      sentAbout("Classified ad reported", "admin@example.com"),
+    ).toHaveLength(1);
 
     // A repeat just confirms: no second report, no second email.
     const again = await action(
@@ -260,7 +252,9 @@ describe("classifieds detail: reporting", () => {
     );
     expect(again).toEqual({ ok: true, isNew: false });
     expect(await db.select().from(reports)).toHaveLength(1);
-    expect(sendReportedNotification).toHaveBeenCalledTimes(1);
+    expect(
+      sentAbout("Classified ad reported", "admin@example.com"),
+    ).toHaveLength(1);
 
     expect(
       (await loader(makeArgs(reporter, String(adId)))).ad.alreadyReported,

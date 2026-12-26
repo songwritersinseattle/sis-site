@@ -6,8 +6,11 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { withJobProducer } from "@ballast-js/jobs/testing";
+import type { JobMessage } from "@ballast-js/jobs";
+import { queue } from "~/test/jobs";
+import { mailTransport } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import {
   eventCategories,
@@ -18,29 +21,15 @@ import {
 import { announceEventJob } from "~/jobs/announceEvent";
 import { eventTimes } from "~/test/events";
 import { claimWork } from "~/lib/workClaims.server";
-import { mockSendMail } from "~/test/mailTransport";
-
-const { performMock } = vi.hoisted(() => ({
-  performMock: vi.fn<(payload: unknown) => Promise<void>>(),
-}));
-
-vi.mock("~/jobs/sendNewEventNotification", () => ({
-  sendNewEventNotificationJob: { perform: performMock },
-}));
 
 beforeAll(setupDb);
 afterAll(teardownDb);
 beforeEach(resetDb);
 afterEach(rollbackDb);
 
-beforeEach(() => {
-  performMock.mockReset();
-  performMock.mockResolvedValue(undefined);
-});
-
 const ctx = {
   db,
-  mailTransport: { sendMail: mockSendMail() },
+  mailTransport,
   listmonk: null,
 };
 
@@ -82,9 +71,7 @@ async function insertEvent(
 }
 
 const performed = () =>
-  performMock.mock.calls.map(
-    ([payload]) => (payload as { userId: string }).userId,
-  );
+  queue.queued.map(({ payload }) => (payload as { userId: string }).userId);
 
 describe("announceEventJob.handler", () => {
   it("performs one notification job per opted-in member", async () => {
@@ -94,15 +81,13 @@ describe("announceEventJob.handler", () => {
 
     await announceEventJob.handler({ eventId: event.id }, ctx);
 
-    expect(performMock).toHaveBeenCalledTimes(2);
-    expect(performMock).toHaveBeenCalledWith({
-      eventId: event.id,
-      userId: "u1",
-    });
-    expect(performMock).toHaveBeenCalledWith({
-      eventId: event.id,
-      userId: "u2",
-    });
+    expect(queue.queued).toHaveLength(2);
+    for (const userId of ["u1", "u2"]) {
+      expect(queue.queued).toContainEqual({
+        jobName: "sendNewEventNotification",
+        payload: { eventId: event.id, userId },
+      });
+    }
   });
 
   it("doesn't perform a job for members who haven't opted in", async () => {
@@ -113,7 +98,7 @@ describe("announceEventJob.handler", () => {
 
     await announceEventJob.handler({ eventId: event.id }, ctx);
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queue.queued).toEqual([]);
   });
 
   it("doesn't perform a job for banned members", async () => {
@@ -131,7 +116,7 @@ describe("announceEventJob.handler", () => {
 
     await announceEventJob.handler({ eventId: 999999 }, ctx);
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queue.queued).toEqual([]);
   });
 
   it("doesn't re-fan-out when the trigger is delivered again after a full run", async () => {
@@ -139,28 +124,32 @@ describe("announceEventJob.handler", () => {
     const event = await insertEvent();
 
     await announceEventJob.handler({ eventId: event.id }, ctx);
-    performMock.mockClear();
+    queue.reset();
     await announceEventJob.handler({ eventId: event.id }, ctx);
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queue.queued).toEqual([]);
   });
 
   it("on a failure, enqueues everyone else, and a redelivery enqueues only the member that failed (no duplicates)", async () => {
     for (const id of ["u1", "u2", "u3"]) await insertOptedInMember(id);
     const event = await insertEvent();
-    performMock.mockImplementation(async (payload) => {
+    const attempted: string[] = [];
+    const perform = async ({ payload }: JobMessage) => {
+      attempted.push((payload as { userId: string }).userId);
       if ((payload as { userId: string }).userId === "u2") {
         throw new Error("delivery failed");
       }
-    });
+    };
 
     await expect(
-      announceEventJob.handler({ eventId: event.id }, ctx),
+      withJobProducer({ perform }, () =>
+        announceEventJob.handler({ eventId: event.id }, ctx),
+      ),
     ).rejects.toThrow("Couldn't enqueue the announcement");
     // Everyone was tried.
-    expect([...performed()].sort()).toEqual(["u1", "u2", "u3"]);
+    expect([...attempted].sort()).toEqual(["u1", "u2", "u3"]);
 
-    performMock.mockReset().mockResolvedValue(undefined);
+    queue.reset();
     await announceEventJob.handler({ eventId: event.id }, ctx);
 
     // Only the one that failed.
@@ -193,7 +182,7 @@ describe("announceEventJob.handler", () => {
 
     await announceEventJob.handler({ eventId: event.id }, ctx);
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queue.queued).toEqual([]);
   });
 
   it("enqueues a large membership several at a time", async () => {
@@ -201,16 +190,20 @@ describe("announceEventJob.handler", () => {
     const event = await insertEvent();
     let running = 0;
     let peak = 0;
-    performMock.mockImplementation(async () => {
+    let sent = 0;
+    const perform = async () => {
+      sent += 1;
       running += 1;
       peak = Math.max(peak, running);
       await new Promise((resolve) => setTimeout(resolve, 2));
       running -= 1;
-    });
+    };
 
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    await withJobProducer({ perform }, () =>
+      announceEventJob.handler({ eventId: event.id }, ctx),
+    );
 
-    expect(performMock).toHaveBeenCalledTimes(60);
+    expect(sent).toBe(60);
     expect(peak).toBeGreaterThan(1);
   });
 });

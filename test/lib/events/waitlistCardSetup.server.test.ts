@@ -6,8 +6,8 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { stripeClient } from "~/test/stripe";
 import { eq } from "drizzle-orm";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import {
@@ -24,18 +24,19 @@ import { defineAbilitiesFor } from "~/lib/abilities";
 // What a signed-in member with no special roles is handed by the route.
 const memberAbility = (id: string) => defineAbilitiesFor({ id, roles: [] });
 
-const createCustomer = vi.fn<() => Promise<{ id: string }>>(async () => ({
-  id: "cus_new",
-}));
-const createSetupIntent = vi.fn<
-  () => Promise<{ id: string; client_secret: string }>
->(async () => ({ id: "seti_1", client_secret: "seti_secret_1" }));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    customers: { create: createCustomer },
-    setupIntents: { create: createSetupIntent },
-  }),
-}));
+const createCustomer = stripeClient.customers.create;
+beforeEach(() => {
+  createCustomer.mockImplementation(async () => ({
+    id: "cus_new",
+  }));
+});
+const createSetupIntent = stripeClient.setupIntents.create;
+beforeEach(() => {
+  createSetupIntent.mockImplementation(async () => ({
+    id: "seti_1",
+    client_secret: "seti_secret_1",
+  }));
+});
 
 beforeAll(setupDb);
 afterAll(teardownDb);

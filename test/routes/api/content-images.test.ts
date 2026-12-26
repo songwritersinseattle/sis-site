@@ -9,12 +9,6 @@ import {
   afterEach,
 } from "vitest";
 
-// authMiddleware already ran at the root; this route only adds the
-// signed-in check, which isn't what's under test.
-vi.mock("~/lib/auth-middleware", () => ({
-  requireAuthMiddleware: vi.fn<() => void>(),
-}));
-
 import { action } from "~/routes/api/content-images";
 import { userContext } from "~/lib/auth-context";
 import { attachments } from "~/lib/db/schema";

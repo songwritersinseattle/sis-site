@@ -6,24 +6,20 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { stripeClient } from "~/test/stripe";
 import { eq } from "drizzle-orm";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { createDonationIntent } from "~/lib/donations.server";
 import { donations } from "~/lib/db/schema";
 
-const createPaymentIntent = vi.fn<
-  () => Promise<{ id: string; client_secret: string }>
->(async () => ({
-  id: "pi_donation_1",
-  client_secret: "secret_donation_1",
-}));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    paymentIntents: { create: createPaymentIntent },
-  }),
-}));
+const createPaymentIntent = stripeClient.paymentIntents.create;
+beforeEach(() => {
+  createPaymentIntent.mockImplementation(async () => ({
+    id: "pi_donation_1",
+    client_secret: "secret_donation_1",
+  }));
+});
 
 beforeAll(setupDb);
 afterAll(teardownDb);
