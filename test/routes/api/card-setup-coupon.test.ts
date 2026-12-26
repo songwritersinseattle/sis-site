@@ -6,8 +6,8 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { stripeClient } from "~/test/stripe";
 import { readDbContext } from "~/lib/db-context";
 import { eq } from "drizzle-orm";
 import { action } from "~/routes/api/card-setup-coupon";
@@ -25,14 +25,12 @@ import {
 } from "~/lib/db/schema";
 import { eventTimes } from "~/test/events";
 
-const updateSetupIntent = vi.fn<() => Promise<{ id: string }>>(async () => ({
-  id: "seti_test",
-}));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    setupIntents: { update: updateSetupIntent },
-  }),
-}));
+const updateSetupIntent = stripeClient.setupIntents.update;
+beforeEach(() => {
+  updateSetupIntent.mockImplementation(async () => ({
+    id: "seti_test",
+  }));
+});
 
 beforeAll(setupDb);
 afterAll(teardownDb);

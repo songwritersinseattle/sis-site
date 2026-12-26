@@ -8,6 +8,7 @@ import {
   afterEach,
   vi,
 } from "vitest";
+import { stripeClient } from "~/test/stripe";
 import { eq } from "drizzle-orm";
 import Stripe from "stripe";
 import {
@@ -39,18 +40,14 @@ import { defineAbilitiesFor } from "~/lib/abilities";
 // is handed it by the route.
 const memberAbility = (id: string) => defineAbilitiesFor({ id, roles: [] });
 
-const retrievePaymentIntent = vi.fn<
-  () => Promise<{ latest_charge: Stripe.Charge | null }>
->(async () => ({
-  latest_charge: {
-    receipt_url: "https://pay.stripe.com/receipts/test",
-  } as Stripe.Charge,
-}));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    paymentIntents: { retrieve: retrievePaymentIntent },
-  }),
-}));
+const retrievePaymentIntent = stripeClient.paymentIntents.retrieve;
+beforeEach(() => {
+  retrievePaymentIntent.mockImplementation(async () => ({
+    latest_charge: {
+      receipt_url: "https://pay.stripe.com/receipts/test",
+    } as Stripe.Charge,
+  }));
+});
 
 beforeAll(async () => {
   await setupDb();

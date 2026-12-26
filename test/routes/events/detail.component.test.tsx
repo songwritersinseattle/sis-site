@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { vi, describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import {
   cleanup,
   render,
@@ -9,23 +9,10 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
-import type {
-  sendRsvpConfirmation,
-  sendRsvpCancellation,
-} from "~/lib/events/emails.server";
 import EventDetailPage from "~/routes/events/detail";
 import type { EventComment } from "~/lib/events/comments.server";
 import type { CommentReportSummary } from "~/lib/events/commentModeration.server";
 import { eventTimes } from "~/test/events";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-// The route module imports the event emails at the top level, and
-// createRoutesStub only replaces the loader/action, so stub them out here.
-
-vi.mock("~/lib/events/emails.server", () => ({
-  sendRsvpConfirmation: vi.fn<typeof sendRsvpConfirmation>(),
-  sendRsvpCancellation: vi.fn<typeof sendRsvpCancellation>(),
-}));
 
 afterEach(cleanup);
 

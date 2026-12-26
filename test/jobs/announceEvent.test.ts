@@ -8,6 +8,7 @@ import {
   afterEach,
   vi,
 } from "vitest";
+import { mailTransport } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import {
   eventCategories,
@@ -18,7 +19,6 @@ import {
 import { announceEventJob } from "~/jobs/announceEvent";
 import { eventTimes } from "~/test/events";
 import { claimWork } from "~/lib/workClaims.server";
-import { mockSendMail } from "~/test/mailTransport";
 
 const { performMock } = vi.hoisted(() => ({
   performMock: vi.fn<(payload: unknown) => Promise<void>>(),
@@ -40,7 +40,7 @@ beforeEach(() => {
 
 const ctx = {
   db,
-  mailTransport: { sendMail: mockSendMail() },
+  mailTransport,
   listmonk: null,
 };
 

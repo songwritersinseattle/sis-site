@@ -6,8 +6,9 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { sentAbout } from "~/test/mail";
+import { stripeClient } from "~/test/stripe";
 import { readDbContext } from "~/lib/db-context";
 import { eq } from "drizzle-orm";
 import { action } from "~/routes/api/checkout-coupon";
@@ -32,38 +33,17 @@ import {
 } from "~/lib/db/schema";
 import { eventTimes } from "~/test/events";
 
-const { mockSendRsvpConfirmation, mockSendHostRsvpNotification } = vi.hoisted(
-  () => ({
-    mockSendRsvpConfirmation: vi
-      .fn<() => Promise<void>>()
-      .mockResolvedValue(undefined),
-    mockSendHostRsvpNotification: vi
-      .fn<() => Promise<void>>()
-      .mockResolvedValue(undefined),
-  }),
-);
-vi.mock("~/lib/events/emails.server", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("~/lib/events/emails.server")>();
-  return {
-    ...actual,
-    sendRsvpConfirmation: mockSendRsvpConfirmation,
-    sendHostRsvpNotification: mockSendHostRsvpNotification,
-  };
+const updatePaymentIntent = stripeClient.paymentIntents.update;
+beforeEach(() => {
+  updatePaymentIntent.mockImplementation(async () => ({
+    id: "pi_test",
+    status: "requires_payment_method",
+  }));
 });
-
-const updatePaymentIntent = vi.fn<
-  () => Promise<{ id: string; status: string }>
->(async () => ({ id: "pi_test", status: "requires_payment_method" }));
-const cancelPaymentIntent = vi.fn<() => Promise<object>>(async () => ({}));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    paymentIntents: {
-      update: updatePaymentIntent,
-      cancel: cancelPaymentIntent,
-    },
-  }),
-}));
+const cancelPaymentIntent = stripeClient.paymentIntents.cancel;
+beforeEach(() => {
+  cancelPaymentIntent.mockImplementation(async () => ({}));
+});
 
 beforeAll(async () => {
   await setupDb();
@@ -72,8 +52,6 @@ beforeAll(async () => {
 afterAll(teardownDb);
 beforeEach(resetDb);
 beforeEach(() => {
-  mockSendRsvpConfirmation.mockClear();
-  mockSendHostRsvpNotification.mockClear();
   updatePaymentIntent.mockClear();
   cancelPaymentIntent.mockClear();
 });
@@ -237,7 +215,7 @@ describe("api/checkout-coupon action", () => {
       where: eq(payments.registrationId, registrationId),
     });
     expect(payment).toBeUndefined();
-    expect(mockSendRsvpConfirmation).toHaveBeenCalledTimes(1);
+    expect(sentAbout("RSVP confirmed: ")).toHaveLength(1);
   });
 
   it("returns an error for an invalid coupon code without touching Stripe or the DB", async () => {
