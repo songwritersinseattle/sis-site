@@ -69,6 +69,24 @@ stripeClient.refunds.create.mockResolvedValue({ id: "re_test_1" });
 
 Add a method to the double when the app starts calling a new one.
 
+## Jobs and stored files
+
+Don't mock a job module or the function that enqueues it. `recordingProducer()` (`app/test/jobs.ts`, on `@ballast-js/jobs/testing`'s `withJobProducer()`) watches what gets queued:
+
+```ts
+const { perform, watch, queued } = recordingProducer();
+beforeEach(() => {
+  perform.mockReset();
+});
+
+await watch(() => action(args));
+expect(queued()).toEqual([{ jobName: "announceEvent", payload: { eventId } }]);
+```
+
+To make queuing fail, use `perform.mockRejectedValueOnce(...)`. To run the job instead, use `runJobInline()` (`app/test/runJobInline.ts`).
+
+Store files through `fileStore` (`~/lib/storage.server`), not the S3 SDK: tests keep them in memory, emptied before each test.
+
 ## Component tests for rendered UI (`.component.test.tsx`)
 
 Use `createRoutesStub` from `react-router` and `@testing-library/react` to render route components with injected loader data. This avoids mocking react-router or UI components entirely.

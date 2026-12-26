@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -8,20 +7,16 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
-import { loader, action } from "~/routes/events/manage/publish";
+import { recordingProducer } from "~/test/jobs";
+import { loader, action as routeAction } from "~/routes/events/manage/publish";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 
 // ── module mocks ──────────────────────────────────────────────────────────────
 
-const enqueueEventAnnouncement = vi
-  .fn<(eventId: number) => Promise<void>>()
-  .mockResolvedValue(undefined);
-vi.mock("~/lib/events/announceEvent.server", () => ({
-  enqueueEventAnnouncement: (...args: [number]) =>
-    enqueueEventAnnouncement(...args),
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
+const { perform, watch, queued } = recordingProducer();
+// Every call to the action is watched for the jobs it queues.
+const action = (args: Parameters<typeof routeAction>[0]) =>
+  watch(() => routeAction(args));
 
 import { eq } from "drizzle-orm";
 import { manageEventContext } from "~/lib/events/manageEventContext";
@@ -34,7 +29,9 @@ import { insertEvent } from "./testFixtures";
 beforeAll(setupDb);
 afterAll(teardownDb);
 beforeEach(resetDb);
-beforeEach(() => enqueueEventAnnouncement.mockClear());
+beforeEach(() => {
+  perform.mockClear();
+});
 afterEach(rollbackDb);
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -192,7 +189,9 @@ describe("publish action — announceEvent", () => {
     );
 
     expect(result).toEqual({ ok: true });
-    expect(enqueueEventAnnouncement).toHaveBeenCalledWith(event.id);
+    expect(queued()).toEqual([
+      { jobName: "announceEvent", payload: { eventId: event.id } },
+    ]);
     const updated = await db.query.events.findFirst({
       where: eq(events.id, event.id),
     });
@@ -213,12 +212,12 @@ describe("publish action — announceEvent", () => {
     );
 
     expect(result).toEqual({ error: "This event has already been announced" });
-    expect(enqueueEventAnnouncement).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
   });
 
   it("rolls back the claim and reports inline when enqueueing fails", async () => {
     const event = await insertEvent({ isPublic: true });
-    enqueueEventAnnouncement.mockRejectedValueOnce(new Error("SQS is down"));
+    perform.mockRejectedValueOnce(new Error("SQS is down"));
 
     const result = await action(
       await makeArgs({
@@ -249,7 +248,7 @@ describe("publish action — announceEvent", () => {
     expect(result).toEqual({
       error: "Make this event public before announcing it",
     });
-    expect(enqueueEventAnnouncement).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
     const updated = await db.query.events.findFirst({
       where: eq(events.id, event.id),
     });
@@ -269,7 +268,7 @@ describe("publish action — announceEvent", () => {
     expect(result).toEqual({
       error: "This event has been cancelled and can't be announced",
     });
-    expect(enqueueEventAnnouncement).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
     const updated = await db.query.events.findFirst({
       where: eq(events.id, event.id),
     });

@@ -1,14 +1,20 @@
-import { vi, describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
+import { recordingProducer } from "~/test/jobs";
+import { env } from "~/lib/env";
 import { userContext } from "~/lib/auth-context";
-import { loader, action } from "~/routes/my-account/profile";
+import { loader, action as routeAction } from "~/routes/my-account/profile";
 
-const enqueueListmonkSync = vi
-  .fn<(...args: unknown[]) => Promise<void>>()
-  .mockResolvedValue(undefined);
-vi.mock("~/lib/listmonk.server", () => ({
-  enqueueListmonkSync: (...args: Parameters<typeof enqueueListmonkSync>) =>
-    enqueueListmonkSync(...args),
-}));
+const { perform, watch, queued } = recordingProducer();
+// Every call to the action is watched for the jobs it queues.
+const action = (args: Parameters<typeof routeAction>[0]) =>
+  watch(() => routeAction(args));
+beforeEach(() => {
+  perform.mockClear();
+  env.LISTMONK_URL = "https://listmonk.example.com";
+  env.LISTMONK_API_USER = "api";
+  env.LISTMONK_API_KEY = "key";
+  env.LISTMONK_LIST_ID = "1";
+});
 
 // ── db setup ─────────────────────────────────────────────────────────────────
 
@@ -113,10 +119,6 @@ function makePostRequest(fields: Record<string, string>): Request {
 }
 
 describe("my-account/profile action — updateProfile", () => {
-  beforeEach(() => {
-    enqueueListmonkSync.mockClear();
-  });
-
   it("syncs the member to Listmonk with their current opt-in status", async () => {
     await db.insert(userTable).values({
       id: "u1",
@@ -148,10 +150,13 @@ describe("my-account/profile action — updateProfile", () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any);
 
-    expect(enqueueListmonkSync).toHaveBeenCalledWith({
-      email: "alice@example.com",
-      name: "Alice Updated",
-      mailingListOptIn: true,
+    expect(queued()).toContainEqual({
+      jobName: "syncListmonkSubscriber",
+      payload: {
+        email: "alice@example.com",
+        name: "Alice Updated",
+        mailingListOptIn: true,
+      },
     });
   });
 
@@ -208,10 +213,6 @@ describe("my-account/profile action — updateProfile", () => {
 });
 
 describe("my-account/profile action — updateMailingListPreference", () => {
-  beforeEach(() => {
-    enqueueListmonkSync.mockClear();
-  });
-
   it("opts a user in and syncs the change to Listmonk", async () => {
     await db.insert(userTable).values({
       id: "u1",
@@ -243,10 +244,13 @@ describe("my-account/profile action — updateMailingListPreference", () => {
     });
     expect(updated?.mailingListOptIn).toBe(true);
 
-    expect(enqueueListmonkSync).toHaveBeenCalledWith({
-      email: "alice@example.com",
-      name: "Alice",
-      mailingListOptIn: true,
+    expect(queued()).toContainEqual({
+      jobName: "syncListmonkSubscriber",
+      payload: {
+        email: "alice@example.com",
+        name: "Alice",
+        mailingListOptIn: true,
+      },
     });
   });
 

@@ -6,8 +6,8 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { recordingProducer } from "~/test/jobs";
 import { mailTransport } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import {
@@ -20,13 +20,7 @@ import { announceEventJob } from "~/jobs/announceEvent";
 import { eventTimes } from "~/test/events";
 import { claimWork } from "~/lib/workClaims.server";
 
-const { performMock } = vi.hoisted(() => ({
-  performMock: vi.fn<(payload: unknown) => Promise<void>>(),
-}));
-
-vi.mock("~/jobs/sendNewEventNotification", () => ({
-  sendNewEventNotificationJob: { perform: performMock },
-}));
+const { perform, watch, queued } = recordingProducer();
 
 beforeAll(setupDb);
 afterAll(teardownDb);
@@ -34,8 +28,7 @@ beforeEach(resetDb);
 afterEach(rollbackDb);
 
 beforeEach(() => {
-  performMock.mockReset();
-  performMock.mockResolvedValue(undefined);
+  perform.mockReset();
 });
 
 const ctx = {
@@ -82,9 +75,7 @@ async function insertEvent(
 }
 
 const performed = () =>
-  performMock.mock.calls.map(
-    ([payload]) => (payload as { userId: string }).userId,
-  );
+  queued().map(({ payload }) => (payload as { userId: string }).userId);
 
 describe("announceEventJob.handler", () => {
   it("performs one notification job per opted-in member", async () => {
@@ -92,17 +83,15 @@ describe("announceEventJob.handler", () => {
     await insertOptedInMember("u2");
     const event = await insertEvent();
 
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
 
-    expect(performMock).toHaveBeenCalledTimes(2);
-    expect(performMock).toHaveBeenCalledWith({
-      eventId: event.id,
-      userId: "u1",
-    });
-    expect(performMock).toHaveBeenCalledWith({
-      eventId: event.id,
-      userId: "u2",
-    });
+    expect(queued()).toHaveLength(2);
+    for (const userId of ["u1", "u2"]) {
+      expect(queued()).toContainEqual({
+        jobName: "sendNewEventNotification",
+        payload: { eventId: event.id, userId },
+      });
+    }
   });
 
   it("doesn't perform a job for members who haven't opted in", async () => {
@@ -111,9 +100,9 @@ describe("announceEventJob.handler", () => {
       .values({ id: "u1", name: "u1", email: "u1@example.com" });
     const event = await insertEvent();
 
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
   });
 
   it("doesn't perform a job for banned members", async () => {
@@ -121,7 +110,7 @@ describe("announceEventJob.handler", () => {
     await insertOptedInMember("u2", { banned: true });
     const event = await insertEvent();
 
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
 
     expect(performed()).toEqual(["u1"]);
   });
@@ -129,39 +118,39 @@ describe("announceEventJob.handler", () => {
   it("does nothing for an event that no longer exists", async () => {
     await insertOptedInMember("u1");
 
-    await announceEventJob.handler({ eventId: 999999 }, ctx);
+    await watch(() => announceEventJob.handler({ eventId: 999999 }, ctx));
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
   });
 
   it("doesn't re-fan-out when the trigger is delivered again after a full run", async () => {
     await insertOptedInMember("u1");
     const event = await insertEvent();
 
-    await announceEventJob.handler({ eventId: event.id }, ctx);
-    performMock.mockClear();
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
+    perform.mockClear();
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
   });
 
   it("on a failure, enqueues everyone else, and a redelivery enqueues only the member that failed (no duplicates)", async () => {
     for (const id of ["u1", "u2", "u3"]) await insertOptedInMember(id);
     const event = await insertEvent();
-    performMock.mockImplementation(async (payload) => {
+    perform.mockImplementation(async ({ payload }) => {
       if ((payload as { userId: string }).userId === "u2") {
         throw new Error("delivery failed");
       }
     });
 
     await expect(
-      announceEventJob.handler({ eventId: event.id }, ctx),
+      watch(() => announceEventJob.handler({ eventId: event.id }, ctx)),
     ).rejects.toThrow("Couldn't enqueue the announcement");
     // Everyone was tried.
     expect([...performed()].sort()).toEqual(["u1", "u2", "u3"]);
 
-    performMock.mockReset().mockResolvedValue(undefined);
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    perform.mockReset();
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
 
     // Only the one that failed.
     expect(performed()).toEqual(["u2"]);
@@ -177,7 +166,7 @@ describe("announceEventJob.handler", () => {
       { now: new Date(Date.now() - 10 * 60 * 1000), leaseMs: 3 * 60 * 1000 },
     );
 
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
 
     expect(performed()).toEqual(["u1"]);
   });
@@ -191,9 +180,9 @@ describe("announceEventJob.handler", () => {
       { now: new Date(), leaseMs: 3 * 60 * 1000 },
     );
 
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
   });
 
   it("enqueues a large membership several at a time", async () => {
@@ -201,16 +190,16 @@ describe("announceEventJob.handler", () => {
     const event = await insertEvent();
     let running = 0;
     let peak = 0;
-    performMock.mockImplementation(async () => {
+    perform.mockImplementation(async () => {
       running += 1;
       peak = Math.max(peak, running);
       await new Promise((resolve) => setTimeout(resolve, 2));
       running -= 1;
     });
 
-    await announceEventJob.handler({ eventId: event.id }, ctx);
+    await watch(() => announceEventJob.handler({ eventId: event.id }, ctx));
 
-    expect(performMock).toHaveBeenCalledTimes(60);
+    expect(queued()).toHaveLength(60);
     expect(peak).toBeGreaterThan(1);
   });
 });

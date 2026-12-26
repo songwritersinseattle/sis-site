@@ -1,28 +1,25 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { recordingProducer } from "~/test/jobs";
 import { env } from "~/lib/env";
 import { enqueueListmonkSync } from "~/lib/listmonk.server";
 
-const { performMock } = vi.hoisted(() => ({
-  performMock: vi.fn<(payload: unknown) => Promise<void>>(),
-}));
-
-vi.mock("~/jobs/syncListmonkSubscriber", () => ({
-  syncListmonkSubscriberJob: { perform: performMock },
-}));
+const { perform, watch, queued } = recordingProducer();
 
 beforeEach(() => {
-  performMock.mockClear();
+  perform.mockClear();
 });
 
 describe("enqueueListmonkSync", () => {
   it("does nothing when Listmonk isn't configured", async () => {
-    await enqueueListmonkSync({
-      email: "alice@example.com",
-      name: "Alice",
-      mailingListOptIn: true,
-    });
+    await watch(() =>
+      enqueueListmonkSync({
+        email: "alice@example.com",
+        name: "Alice",
+        mailingListOptIn: true,
+      }),
+    );
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
   });
 
   describe("when configured", () => {
@@ -34,18 +31,24 @@ describe("enqueueListmonkSync", () => {
     });
 
     it("performs the sync job", async () => {
-      await enqueueListmonkSync({
-        email: "alice@example.com",
-        name: "Alice",
-        mailingListOptIn: true,
-      });
+      await watch(() =>
+        enqueueListmonkSync({
+          email: "alice@example.com",
+          name: "Alice",
+          mailingListOptIn: true,
+        }),
+      );
 
-      expect(performMock).toHaveBeenCalledTimes(1);
-      expect(performMock).toHaveBeenCalledWith({
-        email: "alice@example.com",
-        name: "Alice",
-        mailingListOptIn: true,
-      });
+      expect(queued()).toEqual([
+        {
+          jobName: "syncListmonkSubscriber",
+          payload: {
+            email: "alice@example.com",
+            name: "Alice",
+            mailingListOptIn: true,
+          },
+        },
+      ]);
     });
   });
 });

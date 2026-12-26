@@ -1,28 +1,10 @@
-import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
-
-const sendMock = vi.fn<(command: unknown) => Promise<unknown>>();
-
-vi.mock("@aws-sdk/client-s3", () => ({
-  S3Client: class {
-    send = sendMock;
-  },
-  PutObjectCommand: class {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    constructor(public input: any) {}
-  },
-}));
-
-// ── imports that need mocks to be registered first ────────────────────────────
+import { vi, describe, it, expect, afterEach } from "vitest";
 
 import {
   cacheExternalAvatar,
   rehostExternalImage,
 } from "~/lib/avatarCache.server";
-
-beforeEach(() => {
-  sendMock.mockClear();
-  sendMock.mockResolvedValue({});
-});
+import { fileStore } from "~/test/storage";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -62,7 +44,7 @@ describe("cacheExternalAvatar", () => {
         "https://test-bucket.s3.us-east-1.amazonaws.com/avatars/existing.jpg",
       ),
     ).resolves.toBeNull();
-    expect(sendMock).not.toHaveBeenCalled();
+    expect(fileStore.objects.size).toBe(0);
   });
 
   it("downloads and re-uploads an external image, returning the S3 URL", async () => {
@@ -75,12 +57,10 @@ describe("cacheExternalAvatar", () => {
     expect(result).toMatch(
       /^https:\/\/test-bucket\.s3\.us-east-1\.amazonaws\.com\/avatars\/.+\.jpg$/,
     );
-    expect(sendMock).toHaveBeenCalledTimes(1);
-    const command = sendMock.mock.calls[0][0] as { input: unknown };
-    expect(command.input).toMatchObject({
-      Bucket: "test-bucket",
-      ContentType: "image/jpeg",
-    });
+    expect([...fileStore.objects.values()]).toEqual([
+      expect.objectContaining({ contentType: "image/jpeg" }),
+    ]);
+    expect(fileStore.objects.has(fileStore.keyFromUrl(result!)!)).toBe(true);
   });
 
   it("returns null when the fetch fails", async () => {
@@ -89,7 +69,7 @@ describe("cacheExternalAvatar", () => {
     await expect(
       cacheExternalAvatar("https://lh3.googleusercontent.com/a/abc=s96-c"),
     ).resolves.toBeNull();
-    expect(sendMock).not.toHaveBeenCalled();
+    expect(fileStore.objects.size).toBe(0);
   });
 
   it("returns null when fetch throws", async () => {
@@ -101,7 +81,7 @@ describe("cacheExternalAvatar", () => {
     await expect(
       cacheExternalAvatar("https://lh3.googleusercontent.com/a/abc=s96-c"),
     ).resolves.toBeNull();
-    expect(sendMock).not.toHaveBeenCalled();
+    expect(fileStore.objects.size).toBe(0);
   });
 
   it("returns null for an unrecognized content type", async () => {
@@ -110,7 +90,7 @@ describe("cacheExternalAvatar", () => {
     await expect(
       cacheExternalAvatar("https://lh3.googleusercontent.com/a/abc=s96-c"),
     ).resolves.toBeNull();
-    expect(sendMock).not.toHaveBeenCalled();
+    expect(fileStore.objects.size).toBe(0);
   });
 
   it("returns null for an empty body", async () => {
@@ -119,7 +99,7 @@ describe("cacheExternalAvatar", () => {
     await expect(
       cacheExternalAvatar("https://lh3.googleusercontent.com/a/abc=s96-c"),
     ).resolves.toBeNull();
-    expect(sendMock).not.toHaveBeenCalled();
+    expect(fileStore.objects.size).toBe(0);
   });
 
   it("returns null for an oversized body", async () => {
@@ -128,16 +108,19 @@ describe("cacheExternalAvatar", () => {
     await expect(
       cacheExternalAvatar("https://lh3.googleusercontent.com/a/abc=s96-c"),
     ).resolves.toBeNull();
-    expect(sendMock).not.toHaveBeenCalled();
+    expect(fileStore.objects.size).toBe(0);
   });
 
   it("returns null when the S3 upload fails", async () => {
     mockFetchResponse({ contentType: "image/jpeg" });
-    sendMock.mockRejectedValue(new Error("s3 error"));
+    const put = vi
+      .spyOn(fileStore, "put")
+      .mockRejectedValueOnce(new Error("s3 error"));
 
     await expect(
       cacheExternalAvatar("https://lh3.googleusercontent.com/a/abc=s96-c"),
     ).resolves.toBeNull();
+    put.mockRestore();
   });
 });
 

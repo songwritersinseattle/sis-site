@@ -6,19 +6,13 @@ import {
   describe,
   expect,
   it,
-  vi,
 } from "vitest";
+import { recordingProducer } from "~/test/jobs";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { conversationParticipants, conversations, user } from "~/lib/db/schema";
 import { enqueueNewMessageNotifications } from "~/lib/messageNotifications.server";
 
-const { performMock } = vi.hoisted(() => ({
-  performMock: vi.fn<(payload: unknown) => Promise<void>>(),
-}));
-
-vi.mock("~/jobs/sendNewMessageNotification", () => ({
-  sendNewMessageNotificationJob: { perform: performMock },
-}));
+const { perform, watch, queued } = recordingProducer();
 
 beforeAll(setupDb);
 afterAll(teardownDb);
@@ -26,7 +20,7 @@ beforeEach(resetDb);
 afterEach(rollbackDb);
 
 beforeEach(() => {
-  performMock.mockClear();
+  perform.mockClear();
 });
 
 async function insertTwoPartyConversation() {
@@ -49,14 +43,20 @@ describe("enqueueNewMessageNotifications", () => {
   it("performs one job per other participant, excluding the sender", async () => {
     const conversationId = await insertTwoPartyConversation();
 
-    await enqueueNewMessageNotifications(conversationId, 1, "sender");
+    await watch(() =>
+      enqueueNewMessageNotifications(conversationId, 1, "sender"),
+    );
 
-    expect(performMock).toHaveBeenCalledTimes(1);
-    expect(performMock).toHaveBeenCalledWith({
-      conversationId,
-      messageId: 1,
-      recipientUserId: "recipient",
-    });
+    expect(queued()).toEqual([
+      {
+        jobName: "sendNewMessageNotification",
+        payload: {
+          conversationId,
+          messageId: 1,
+          recipientUserId: "recipient",
+        },
+      },
+    ]);
   });
 
   it("performs nothing when there are no other participants", async () => {
@@ -71,8 +71,10 @@ describe("enqueueNewMessageNotifications", () => {
       .insert(conversationParticipants)
       .values({ conversationId: conversation.id, userId: "sender" });
 
-    await enqueueNewMessageNotifications(conversation.id, 1, "sender");
+    await watch(() =>
+      enqueueNewMessageNotifications(conversation.id, 1, "sender"),
+    );
 
-    expect(performMock).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
   });
 });
