@@ -2,22 +2,6 @@ import { vi, describe, it, expect } from "vitest";
 import { userContext } from "~/lib/auth-context";
 import { loader, action } from "~/routes/my-account/profile";
 
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  useActionData: () => undefined,
-  Link: () => null,
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-vi.mock("~/components/Forms", () => ({
-  Form: () => null,
-  TextField: () => null,
-}));
-
 const enqueueListmonkSync = vi
   .fn<(...args: unknown[]) => Promise<void>>()
   .mockResolvedValue(undefined);

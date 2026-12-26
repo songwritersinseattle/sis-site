@@ -19,13 +19,9 @@ import type { CommentReportSummary } from "~/lib/events/commentModeration.server
 import { eventTimes } from "~/test/events";
 
 // ── module mocks ──────────────────────────────────────────────────────────────
-// The route module's top-level imports reach into server-only code (db, env,
-// email sending) that isn't safe to load in a component test — stub it out
-// the same way detail.test.ts does, since createRoutesStub only replaces the
-// loader/action, not the module's static imports.
+// The route module imports the event emails at the top level, and
+// createRoutesStub only replaces the loader/action, so stub them out here.
 
-vi.mock("~/lib/db", () => ({ db: {} }));
-vi.mock("~/lib/form-submissions.server", () => ({}));
 vi.mock("~/lib/events/emails.server", () => ({
   sendRsvpConfirmation: vi.fn<typeof sendRsvpConfirmation>(),
   sendRsvpCancellation: vi.fn<typeof sendRsvpCancellation>(),

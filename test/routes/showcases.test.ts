@@ -18,28 +18,11 @@ import type { sendFormSubmissionEmail } from "~/lib/form-submissions.server";
 
 // ── module mocks ──────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Form: () => null,
-  Link: () => null,
-  useActionData: () => null,
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
 const { mockSendFormSubmissionEmail } = vi.hoisted(() => ({
   mockSendFormSubmissionEmail: vi
     .fn<typeof sendFormSubmissionEmail>()
     .mockResolvedValue(undefined),
 }));
-
-vi.mock("~/lib/form-submissions.server", () => ({
-  sendFormSubmissionEmail: mockSendFormSubmissionEmail,
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { and, eq } from "drizzle-orm";
 import {

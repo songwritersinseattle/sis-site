@@ -26,13 +26,13 @@ Within a worker, each test file's `setupDb()` opens a transaction (`BEGIN`) on a
 
 Test `loader` and `action` functions in isolation by mocking their dependencies. Key patterns:
 
-- Mock `react-router` to stub `redirect`, `Form`, `Link`, etc.
-- Mock `~/lib/db` with chainable `vi.fn()` stubs for Drizzle's fluent API (`.set().where()`, `.from().orderBy()`, etc.)
-- Mock `~/lib/db/authSchema` — tables are just arguments to the mocked DB methods
-- Mock `~/lib/auth-context` using plain objects as keys: `{ userContext: { _key: "user" } }`
+- Don't mock what works as it is. A mock makes the file isolated (above), so reach for one only to replace something that would hit the network or that the test asserts on.
+  - `react-router` loads fine in Node: use the real `redirect` (it returns a `Response`) and context objects.
+  - `~/lib/db`, `~/lib/env` and `~/lib/storage.server` are already aliased to test doubles in `vitest.config.ts`.
+  - Importing a component doesn't require stubbing it.
+- Put the real `userContext` / `manageEventContext` objects in the args' `context` as keys (e.g. `new Map([[userContext, user]])`).
 - Cast args to `any` via a `makeArgs()` helper to avoid supplying unused route fields
 - **Set `readDbContext` in the args' `context`.** Loaders and actions read their database from `context.get(readDbContext)` (`~/lib/db-context`), not by importing `db`. `readDbContext` is built with `createContext(db)`, but a plain `Map` (or `{ get }`) used as a test context ignores that default, so the loader gets `undefined` and fails with `Cannot read properties of undefined (reading 'query')`, which doesn't point at the cause. Add the test `db` yourself, e.g. `context.set(readDbContext, db)` with `db` from `~/test/db`.
-- If the file mocks `react-router`, the mock needs `createContext: () => ({})`, because `~/lib/db-context` calls it at module load (see the same note for `~/lib/auth-context`).
 
 ## Component tests for rendered UI (`.component.test.tsx`)
 
@@ -56,10 +56,7 @@ render(<Stub initialEntries={["/admin/users/u2"]} />);
 await screen.findByText("Bob Smith"); // findBy* is async — wait for loader
 ```
 
-Only mock server-side deps that can't run in happy-dom:
-
-- `vi.mock("~/lib/db", () => ({ db: {} }))` — prevents a real DB connection at module load time
-- Schema and drizzle-orm imports are safe to leave unmocked (pure JS objects, no side effects)
+Only mock server-side deps that can't run in happy-dom. `~/lib/db` doesn't need it (it is aliased to `~/test/db`, which doesn't connect until `setupDb()`), and schema and drizzle-orm imports are pure JS objects.
 
 ## Caveats
 

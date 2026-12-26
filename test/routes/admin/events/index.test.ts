@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -29,11 +28,6 @@ import {
 } from "~/lib/db/schema";
 import { eventTimes } from "~/test/events";
 import { eventLocalDateSql } from "~/lib/events/eventSql";
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  redirect: (url: string) => ({ redirected: url }),
-}));
 
 beforeAll(async () => {
   await setupDb();
@@ -97,9 +91,10 @@ describe("admin standalone events action — createEvent", () => {
       ...eventTimes({ date: "2026-09-15" }),
       status: "scheduled",
     });
-    expect(result).toStrictEqual({
-      redirected: `/events/${created!.id}/manage`,
-    });
+    expect(result).toBeInstanceOf(Response);
+    expect((result as Response).headers.get("Location")).toBe(
+      `/events/${created!.id}/manage`,
+    );
   });
 
   it("lets two standalone events share a date", async () => {

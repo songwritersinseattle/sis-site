@@ -7,9 +7,6 @@ import ShowcasesPage from "~/routes/showcases";
 
 // ── module mocks ──────────────────────────────────────────────────────────────
 
-vi.mock("~/lib/db", () => ({ db: {} }));
-vi.mock("~/lib/form-submissions.server", () => ({}));
-
 afterEach(cleanup);
 
 // advanceTimers keeps user-event's internal delays working under the faked

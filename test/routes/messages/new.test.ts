@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -20,18 +19,6 @@ import {
   db,
   insertCredentialAccount,
 } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  Link: () => null,
-  createContext: (defaultValue?: unknown) => ({ defaultValue }),
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-// ── imports that need mocks to be registered first ────────────────────────────
 
 import {
   user as userTable,

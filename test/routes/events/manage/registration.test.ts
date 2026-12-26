@@ -20,15 +20,6 @@ import {
 
 // ── module mocks ──────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/lib/events/manageEventContext", () => ({
-  manageEventContext: { _key: "manageEvent" },
-}));
-
 // Raising a capacity promotes people off the waitlist and emails them, which
 // would otherwise go through the app's real mail transport.
 const { mockSendWaitlistPromotion } = vi.hoisted(() => ({

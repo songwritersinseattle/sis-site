@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { vi, describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
@@ -8,8 +8,6 @@ import type {
   EventTierSetting,
   TierWithFields,
 } from "~/lib/events/tierSettings.server";
-
-vi.mock("~/lib/db", () => ({ db: {} }));
 
 afterEach(cleanup);
 

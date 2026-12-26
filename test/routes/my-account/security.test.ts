@@ -1,29 +1,9 @@
 import { vi, describe, it, expect } from "vitest";
 import { readDbContext } from "~/lib/db-context";
 import { APIError } from "better-auth";
-import type { FetcherSubmitFunction } from "react-router";
 import { auth } from "~/lib/auth.server";
 import { userContext } from "~/lib/auth-context";
 import { loader, action } from "~/routes/my-account/security";
-
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  useFetcher: () => ({
-    state: "idle",
-    data: undefined,
-    submit: vi.fn<FetcherSubmitFunction>(),
-  }),
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-vi.mock("~/components/Forms", () => ({
-  Form: () => null,
-  TextField: () => null,
-}));
 
 vi.mock("~/lib/auth.server", () => ({
   auth: {

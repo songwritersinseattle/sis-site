@@ -2,10 +2,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { MessageThread } from "~/routes/messages/components/MessageThread";
-
-vi.mock("~/lib/db", () => ({ db: {} }));
 
 const user = userEvent.setup();
 
