@@ -4,7 +4,9 @@ import type { Config } from "@react-router/dev/config";
 export default {
   ssr: true,
   splitRouteModules: "enforce",
-  future: {},
+  future: {
+    unstable_optimizeDeps: true,
+  },
   async buildEnd({ reactRouterConfig }) {
     // Only inject/upload/delete the client directory. Injecting the server
     // bundle here causes a duplicate _sentryDebugIds snippet when SST's
