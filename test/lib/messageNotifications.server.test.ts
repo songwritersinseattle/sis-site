@@ -7,21 +7,15 @@ import {
   expect,
   it,
 } from "vitest";
-import { recordingProducer } from "~/test/jobs";
+import { queue } from "~/test/jobs";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { conversationParticipants, conversations, user } from "~/lib/db/schema";
 import { enqueueNewMessageNotifications } from "~/lib/messageNotifications.server";
-
-const { perform, watch, queued } = recordingProducer();
 
 beforeAll(setupDb);
 afterAll(teardownDb);
 beforeEach(resetDb);
 afterEach(rollbackDb);
-
-beforeEach(() => {
-  perform.mockClear();
-});
 
 async function insertTwoPartyConversation() {
   await db.insert(user).values([
@@ -43,11 +37,9 @@ describe("enqueueNewMessageNotifications", () => {
   it("performs one job per other participant, excluding the sender", async () => {
     const conversationId = await insertTwoPartyConversation();
 
-    await watch(() =>
-      enqueueNewMessageNotifications(conversationId, 1, "sender"),
-    );
+    await enqueueNewMessageNotifications(conversationId, 1, "sender");
 
-    expect(queued()).toEqual([
+    expect(queue.queued).toEqual([
       {
         jobName: "sendNewMessageNotification",
         payload: {
@@ -71,10 +63,8 @@ describe("enqueueNewMessageNotifications", () => {
       .insert(conversationParticipants)
       .values({ conversationId: conversation.id, userId: "sender" });
 
-    await watch(() =>
-      enqueueNewMessageNotifications(conversation.id, 1, "sender"),
-    );
+    await enqueueNewMessageNotifications(conversation.id, 1, "sender");
 
-    expect(queued()).toEqual([]);
+    expect(queue.queued).toEqual([]);
   });
 });

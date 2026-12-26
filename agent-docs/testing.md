@@ -28,7 +28,7 @@ Test `loader` and `action` functions in isolation by mocking their dependencies.
 
 - Don't mock what works as it is. A mock makes the file isolated (above), so reach for one only to replace something that would hit the network or that the test asserts on.
   - `react-router` loads fine in Node: use the real `redirect` (it returns a `Response`) and context objects.
-  - `~/lib/db`, `~/lib/env`, `~/lib/storage.server`, `~/lib/mail.server` and `~/lib/stripe.server` are already aliased to test doubles in `vitest.config.ts` (see below).
+  - `~/lib/db`, `~/lib/env`, `~/lib/storage.server`, `~/lib/mail.server`, `~/lib/stripe.server` and `~/lib/auth.server` are already aliased to test doubles in `vitest.config.ts` (see below).
   - Importing a component doesn't require stubbing it.
 - Put the real `userContext` / `manageEventContext` objects in the args' `context` as keys (e.g. `new Map([[userContext, user]])`).
 - Cast args to `any` via a `makeArgs()` helper to avoid supplying unused route fields
@@ -69,23 +69,37 @@ stripeClient.refunds.create.mockResolvedValue({ id: "re_test_1" });
 
 Add a method to the double when the app starts calling a new one.
 
-## Jobs and stored files
+## Jobs, stored files and uploads
 
-Don't mock a job module or the function that enqueues it. `recordingProducer()` (`app/test/jobs.ts`, on `@ballast-js/jobs/testing`'s `withJobProducer()`) watches what gets queued:
+Don't mock a job module or the function that enqueues it. Every queued job is recorded on `queue` (`app/test/jobs.ts`, from `@ballast-js/jobs/testing`'s `testQueue()`), which is emptied before each test:
 
 ```ts
-const { perform, watch, queued } = recordingProducer();
-beforeEach(() => {
-  perform.mockReset();
-});
+import { queue } from "~/test/jobs";
 
-await watch(() => action(args));
-expect(queued()).toEqual([{ jobName: "announceEvent", payload: { eventId } }]);
+await action(args);
+expect(queue.queued).toEqual([
+  { jobName: "announceEvent", payload: { eventId } },
+]);
 ```
 
-To make queuing fail, use `perform.mockRejectedValueOnce(...)`. To run the job instead, use `runJobInline()` (`app/test/runJobInline.ts`).
+`queue.failNext(error)` makes the next enqueue fail. To run a job instead, use `runJobInline()` (`app/test/runJobInline.ts`). For anything else, such as failing only some jobs, pass your own producer to `withJobProducer()`.
 
 Store files through `fileStore` (`~/lib/storage.server`), not the S3 SDK: tests keep them in memory, emptied before each test.
+
+In a component test, don't mock `directUpload()`: `fakeDirectUploads()` from `@ballast-js/attachments/client/testing` fakes the requests it makes.
+
+## Better Auth
+
+Don't mock `~/lib/auth.server` or `~/lib/auth-user.server`. The first is aliased to a fake (`app/test/auth.ts`, `@ballast-js/auth/testing`'s `fakeAuth()`), signed out before each test:
+
+```ts
+import { auth } from "~/test/auth";
+
+auth.signIn({ user: { id: "u1" }, session: { id: "s1" } });
+auth.api.changePassword.mockResolvedValue(result);
+```
+
+Every `auth.api` method but `getSession`, and `auth.handler`, rejects until a test gives it a result. `getUserWithRoles` is real, so insert the user and roles it should find.
 
 ## Component tests for rendered UI (`.component.test.tsx`)
 

@@ -1,17 +1,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { recordingProducer } from "~/test/jobs";
+import { queue } from "~/test/jobs";
 import { env } from "~/lib/env";
 import { userContext } from "~/lib/auth-context";
 import { readDbContext } from "~/lib/db-context";
 import { getProfileLinks } from "~/lib/profileLinks.server";
-import { loader, action as routeAction } from "~/routes/account-setup/index";
+import { loader, action } from "~/routes/account-setup/index";
 
-const { perform, watch, queued } = recordingProducer();
-// Every call to the action is watched for the jobs it queues.
-const action = (args: Parameters<typeof routeAction>[0]) =>
-  watch(() => routeAction(args));
 beforeEach(() => {
-  perform.mockClear();
   env.LISTMONK_URL = "https://listmonk.example.com";
   env.LISTMONK_API_USER = "api";
   env.LISTMONK_API_KEY = "key";
@@ -162,7 +157,7 @@ describe("account-setup action — completeSetup", () => {
     expect(override?.notificationType).toBe("newEvent");
     expect(override?.enabled).toBe(true);
 
-    expect(queued()).toContainEqual({
+    expect(queue.queued).toContainEqual({
       jobName: "syncListmonkSubscriber",
       payload: {
         email: "alice@example.com",

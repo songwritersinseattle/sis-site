@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -9,23 +8,11 @@ import {
   afterEach,
 } from "vitest";
 import { db, setupDb, teardownDb, resetDb, rollbackDb } from "~/test/db";
-import { user } from "~/lib/db/schema";
-import { auth } from "~/lib/auth.server";
-import { getUserWithRoles } from "~/lib/auth-user.server";
+import { user as userTable, userRoles, type Role } from "~/lib/db/authSchema";
+import { auth } from "~/test/auth";
 import { loader } from "~/routes/api/current-user";
 
-vi.mock("~/lib/auth.server", () => ({
-  auth: { api: { getSession: vi.fn<typeof auth.api.getSession>() } },
-}));
-
-vi.mock("~/lib/auth-user.server", () => ({
-  getUserWithRoles: vi.fn<typeof getUserWithRoles>(),
-}));
-
-const mockGetSession = vi.mocked(auth.api.getSession);
-const mockGetUserWithRoles = vi.mocked(getUserWithRoles);
-
-beforeEach(() => vi.clearAllMocks());
+const mockGetSession = auth.api.getSession;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function makeArgs(): any {
@@ -37,6 +24,22 @@ afterAll(teardownDb);
 beforeEach(resetDb);
 afterEach(rollbackDb);
 
+async function insertUser(
+  fields: Partial<typeof userTable.$inferInsert> = {},
+  roles: Role[] = [],
+) {
+  const values = {
+    id: "u1",
+    name: "Alice",
+    email: "alice@example.com",
+    ...fields,
+  };
+  await db.insert(userTable).values(values);
+  for (const role of roles) {
+    await db.insert(userRoles).values({ userId: values.id, role });
+  }
+}
+
 describe("api/current-user loader", () => {
   it("returns { user: null } when there is no session", async () => {
     mockGetSession.mockResolvedValue(null as never);
@@ -45,12 +48,10 @@ describe("api/current-user loader", () => {
     const json = await response.json();
 
     expect(json).toEqual({ user: null });
-    expect(mockGetUserWithRoles).not.toHaveBeenCalled();
   });
 
   it("returns { user: null } when the session's user has no matching db row", async () => {
     mockGetSession.mockResolvedValue({ user: { id: "u1" } } as never);
-    mockGetUserWithRoles.mockResolvedValue(null);
 
     const response = await loader(makeArgs());
     const json = await response.json();
@@ -60,25 +61,16 @@ describe("api/current-user loader", () => {
 
   it("narrows the response to only the wire-contract fields", async () => {
     mockGetSession.mockResolvedValue({ user: { id: "u1" } } as never);
-    mockGetUserWithRoles.mockResolvedValue({
-      id: "u1",
-      name: "Alice",
-      email: "alice@example.com",
-      image: null,
-      bio: null,
-      stripeCustomerId: null,
-      mailingListOptIn: false,
-      profileVisibility: "members",
-      accountSetupCompletedAt: new Date("2024-01-01"),
-      emailVerified: true,
-      role: null,
-      banned: null,
-      banReason: null,
-      banExpires: null,
-      createdAt: new Date("2024-01-01"),
-      updatedAt: new Date("2024-01-01"),
-      roles: ["superadmin"],
-    });
+    await insertUser(
+      {
+        name: "Alice",
+        email: "alice@example.com",
+        bio: null,
+        accountSetupCompletedAt: new Date("2024-01-01"),
+        emailVerified: true,
+      },
+      ["superadmin"],
+    );
 
     const response = await loader(makeArgs());
     const json = await response.json();
@@ -157,15 +149,15 @@ describe("api/current-user loader", () => {
 
   it("sends only the rules about their own things to a user whose roles grant none", async () => {
     mockGetSession.mockResolvedValue({ user: { id: "u1" } } as never);
-    mockGetUserWithRoles.mockResolvedValue({
-      id: "u1",
-      name: "Alice",
-      email: "alice@example.com",
-      image: null,
-      bio: null,
-      accountSetupCompletedAt: new Date("2024-01-01"),
-      roles: [],
-    } as never);
+    await insertUser(
+      {
+        name: "Alice",
+        email: "alice@example.com",
+        bio: null,
+        accountSetupCompletedAt: new Date("2024-01-01"),
+      },
+      [],
+    );
 
     const response = await loader(makeArgs());
     const json = await response.json();
@@ -197,25 +189,23 @@ describe("api/current-user loader", () => {
   });
 
   describe("while an admin is viewing as the user (#654)", () => {
-    const viewedAs = {
-      id: "u2",
-      name: "Member",
-      email: "member@example.com",
-      image: null,
-      bio: null,
-      accountSetupCompletedAt: new Date("2024-01-01"),
-      roles: [],
-    } as never;
+    beforeEach(() =>
+      insertUser({
+        id: "u2",
+        name: "Member",
+        email: "member@example.com",
+        accountSetupCompletedAt: new Date("2024-01-01"),
+      }),
+    );
 
     it("tells the client who is behind the session, by name", async () => {
       await db
-        .insert(user)
+        .insert(userTable)
         .values({ id: "admin1", name: "Ada Admin", email: "ada@example.com" });
       mockGetSession.mockResolvedValue({
         user: { id: "u2" },
         session: { impersonatedBy: "admin1" },
       } as never);
-      mockGetUserWithRoles.mockResolvedValue(viewedAs);
 
       const json = await (await loader(makeArgs())).json();
 
@@ -227,13 +217,12 @@ describe("api/current-user loader", () => {
 
     it("gives the member's abilities, not the admin's", async () => {
       await db
-        .insert(user)
+        .insert(userTable)
         .values({ id: "admin1", name: "Ada Admin", email: "ada@example.com" });
       mockGetSession.mockResolvedValue({
         user: { id: "u2" },
         session: { impersonatedBy: "admin1" },
       } as never);
-      mockGetUserWithRoles.mockResolvedValue(viewedAs);
 
       const json = await (await loader(makeArgs())).json();
 
@@ -249,7 +238,6 @@ describe("api/current-user loader", () => {
         user: { id: "u2" },
         session: { impersonatedBy: null },
       } as never);
-      mockGetUserWithRoles.mockResolvedValue(viewedAs);
 
       const json = await (await loader(makeArgs())).json();
 
