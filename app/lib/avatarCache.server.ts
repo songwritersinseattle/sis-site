@@ -1,7 +1,5 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { randomUUID } from "crypto";
-import { env } from "~/lib/env";
-import { ownBucketPrefix } from "~/lib/storage.server";
+import { fileStore, ownBucketPrefix } from "~/lib/storage.server";
 
 const FETCH_TIMEOUT_MS = 5000;
 // Real avatar photos are tiny (a few hundred KB at most) — this is a safety
@@ -73,15 +71,7 @@ export async function rehostExternalImage(
 
   const key = `${keyPrefix}/${randomUUID()}.${ext}`;
   try {
-    const s3 = new S3Client({ region: env.AWS_REGION });
-    await s3.send(
-      new PutObjectCommand({
-        Bucket: env.AWS_S3_BUCKET,
-        Key: key,
-        Body: buffer,
-        ContentType: contentType,
-      }),
-    );
+    await fileStore.put({ key, body: buffer, contentType });
   } catch (err) {
     console.error(`Failed to upload cached avatar to S3 (${imageUrl}):`, err);
     return null;
