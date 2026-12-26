@@ -77,12 +77,11 @@ jobs:
         with:
           cache: yarn
       - run: yarn install
-      # Vitest defaults to one fewer worker than CPUs, which on a runner with
-      # two is a single worker running every file one after another; the files
-      # spend much of their time importing and waiting on Postgres, so two
-      # overlap well. The CPU count is printed to keep that assumption honest.
+      # Vitest defaults to one fewer worker than CPUs, but the files spend much of
+      # their time importing and waiting on Postgres, so use one per CPU. The CPU
+      # count is printed to keep that number honest.
       - run: nproc
-      - run: yarn test --maxWorkers=2
+      - run: yarn test --maxWorkers=4
       - name: Publish Test Report
         uses: mikepenz/action-junit-report@v6
         # Dependabot's token is read-only, so it can't create the check.
