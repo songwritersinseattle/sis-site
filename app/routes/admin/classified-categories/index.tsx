@@ -55,7 +55,7 @@ export async function action({ request }: Route.ActionArgs) {
       }
       try {
         await createClassifiedCategory(result.data);
-        return redirect(`/admin/classified-categories`);
+        return redirect(`/admin/classifieds/categories`);
       } catch (e) {
         if (e instanceof ClassifiedCategoryNameTakenError) {
           return classifiedCategoryFormError(e.message);

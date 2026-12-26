@@ -120,7 +120,7 @@ export default function AdminNavigationShow({
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Navigation", to: "/admin/navigation" },
+          { label: "Navigation", to: "/admin/cms/navigation" },
           { label: heading },
         ]}
       />

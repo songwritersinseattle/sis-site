@@ -95,7 +95,7 @@ export async function action({ request, context }: Route.ActionArgs) {
         slug,
         categoryId: category.id,
       });
-      return redirect(`/admin/series/${newSeries.id}`);
+      return redirect(`/admin/events/series/${newSeries.id}`);
     }
     case "deleteSeries": {
       const id = Number(formData.get("id"));
@@ -144,7 +144,7 @@ function CreateSeriesForm({ categories }: { categories: CategoryOption[] }) {
       {categories.length === 0 && (
         <p className="text-red-600 mb-4">
           There are no event categories yet. Create one under{" "}
-          <TextLink to="/admin/event-categories">Event Categories</TextLink>{" "}
+          <TextLink to="/admin/events/categories">Event Categories</TextLink>{" "}
           before creating a series.
         </p>
       )}
@@ -217,7 +217,7 @@ export default function AdminSeriesIndex({ loaderData }: Route.ComponentProps) {
             {seriesList.map((series) => (
               <tr key={series.id} className="border-b border-gray-200">
                 <td className="py-2 pr-4">
-                  <TextLink to={`/admin/series/${series.id}`}>
+                  <TextLink to={`/admin/events/series/${series.id}`}>
                     {series.name}
                   </TextLink>
                 </td>

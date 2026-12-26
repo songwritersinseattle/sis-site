@@ -42,7 +42,7 @@ function makeArgs(
   const context = new Map();
   context.set(readDbContext, db);
   return {
-    request: new Request("http://localhost/admin/classified-categories", {
+    request: new Request("http://localhost/admin/classifieds/categories", {
       method: fields ? "POST" : "GET",
       body: fields ? new URLSearchParams(fields) : undefined,
     }),
@@ -86,7 +86,7 @@ describe("admin/classified-categories index", () => {
 
     const [row] = await db.select().from(classifiedCategories);
     expect(response.headers.get("Location")).toBe(
-      `/admin/classified-categories`,
+      `/admin/classifieds/categories`,
     );
     expect(row).toMatchObject({ name: "Gear", sortOrder: 0 });
   });

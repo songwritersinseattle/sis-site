@@ -81,7 +81,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 
   await createNavigationItem(result.data);
-  return redirect("/admin/navigation");
+  return redirect("/admin/cms/navigation");
 }
 
 export default function AdminNavigationNew({
@@ -102,7 +102,7 @@ export default function AdminNavigationNew({
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Navigation", to: "/admin/navigation" },
+          { label: "Navigation", to: "/admin/cms/navigation" },
           { label: "Add" },
         ]}
       />

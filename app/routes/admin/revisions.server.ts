@@ -24,8 +24,8 @@ import type { RevisionType } from "~/lib/db/schema";
  */
 
 const KINDS = {
-  page: { subject: "Page", path: "/admin/pages" },
-  post: { subject: "Post", path: "/admin/posts" },
+  page: { subject: "Page", path: "/admin/cms/pages" },
+  post: { subject: "Post", path: "/admin/cms/posts" },
 } as const;
 
 type Context = Parameters<typeof getAbility>[0];

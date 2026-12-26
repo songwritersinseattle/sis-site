@@ -89,10 +89,10 @@ export default function RegistrationTierDetail({
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Event Categories", to: "/admin/event-categories" },
+          { label: "Event Categories", to: "/admin/events/categories" },
           {
             label: category.name,
-            to: `/admin/event-categories/${params.categoryId}`,
+            to: `/admin/events/categories/${params.categoryId}`,
           },
           { label: tier.name },
         ]}

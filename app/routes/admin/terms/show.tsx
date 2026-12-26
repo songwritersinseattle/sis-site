@@ -96,7 +96,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       assertCanOne(await getAbility(context), "delete", "Term", term);
 
       await mergeTerms(term.id, target.id);
-      return redirect(`/admin/terms/${target.id}`);
+      return redirect(`/admin/cms/terms/${target.id}`);
     }
     default:
       throw new Response("Bad Request", { status: 400 });
@@ -184,7 +184,7 @@ export default function AdminTermShow({ loaderData }: Route.ComponentProps) {
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Tags and categories", to: "/admin/terms" },
+          { label: "Tags and categories", to: "/admin/cms/terms" },
           { label: term.name },
         ]}
       />

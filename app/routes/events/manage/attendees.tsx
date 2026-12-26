@@ -76,7 +76,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   // Every approval-required tier of this event's category, not just the one
   // slugged "performer" (#171) — this is the only admin surface a host has
   // for a standalone event (series-backed ones are also reachable from
-  // /admin/series, but a host without site-wide admin needs this page to
+  // /admin/events/series, but a host without site-wide admin needs this page to
   // work regardless).
   const approvalTiers = await getApprovalTiersForCategory(effective.categoryId);
   const approvalTierIds = approvalTiers.map((tier) => tier.id);

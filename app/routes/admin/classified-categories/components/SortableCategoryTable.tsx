@@ -96,7 +96,7 @@ function SortableCategoryRow({
         </button>
       </td>
       <td className="py-2 pr-4">
-        <TextLink to={`/admin/classified-categories/${category.id}`}>
+        <TextLink to={`/admin/classifieds/categories/${category.id}`}>
           {category.name}
         </TextLink>
       </td>

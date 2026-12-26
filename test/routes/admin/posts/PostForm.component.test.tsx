@@ -81,7 +81,7 @@ describe("PostForm slug warning", () => {
     expect(alert).toHaveTextContent("Spring news (post)");
     expect(screen.getByRole("link", { name: "Spring news" })).toHaveAttribute(
       "href",
-      "/admin/posts/3",
+      "/admin/cms/posts/3",
     );
   });
 

@@ -22,6 +22,7 @@ import React, {
   type ReactNode,
 } from "react";
 import clsx from "clsx";
+import { adminLinks } from "~/components/adminNavigation";
 import { Link, useLocation } from "react-router";
 import { useCurrentUser } from "~/lib/client-user-api";
 import { useAppAbility } from "~/components/auth/AppAbility";
@@ -425,7 +426,11 @@ export default function NavigationBar({ navigation }: NavigationBarProps) {
   const currentUser = useCurrentUser();
   // Read outside the memo below: `ability` is one instance updated in place,
   // so the answer, not the instance, is what the memo should depend on.
-  const canAccessAdmin = useAppAbility().canAll("access", "Admin");
+  const ability = useAppAbility();
+  const adminMenu = ability.canAll("access", "Admin")
+    ? adminLinks(ability)
+    : [];
+  const adminMenuKey = JSON.stringify(adminMenu);
   const location = useLocation();
 
   // The mobile menu can cover the whole screen, so leaving it open after a
@@ -562,9 +567,21 @@ export default function NavigationBar({ navigation }: NavigationBarProps) {
       };
     }
 
+    const adminItems: NavigationItem[] =
+      adminMenuKey === "[]"
+        ? []
+        : [
+            {
+              type: "submenu",
+              title: "Admin",
+              links: JSON.parse(adminMenuKey),
+            },
+          ];
+
     return {
       items: [
         ...items,
+        ...adminItems,
         {
           type: "link" as const,
           path: "/messages",
@@ -578,7 +595,6 @@ export default function NavigationBar({ navigation }: NavigationBarProps) {
               type: "heading" as const,
               title: `Signed in as ${currentUser.name}`,
             },
-            ...(canAccessAdmin ? [{ path: "/admin", title: "Admin" }] : []),
             { path: "/my-account", title: "My Account" },
             { path: "/logout", title: "Log Out" },
           ],
@@ -588,7 +604,7 @@ export default function NavigationBar({ navigation }: NavigationBarProps) {
   }, [
     navigation,
     currentUser,
-    canAccessAdmin,
+    adminMenuKey,
     location.pathname,
     location.search,
     unreadConversationCount,

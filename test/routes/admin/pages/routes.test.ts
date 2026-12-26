@@ -59,7 +59,7 @@ async function makeArgs(
     roles: who === "superadmin" ? ["superadmin"] : [],
   });
   return {
-    request: new Request("http://localhost/admin/pages", {
+    request: new Request("http://localhost/admin/cms/pages", {
       method: fields ? "POST" : "GET",
       body: fields ? new URLSearchParams(fields) : undefined,
     }),
@@ -160,7 +160,7 @@ describe("admin/pages new", () => {
     const response = (await newAction(args)) as Response;
 
     const [row] = await db.select().from(pages);
-    expect(response.headers.get("Location")).toBe(`/admin/pages/${row.id}`);
+    expect(response.headers.get("Location")).toBe(`/admin/cms/pages/${row.id}`);
     expect(row).toMatchObject({
       slug: "about",
       title: "About us",

@@ -63,7 +63,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const currentUser = context.get(userContext);
   if (!currentUser) {
     return redirect(
-      `/login?redirect=${encodeURIComponent(`/admin/series/${seriesId}/edit`)}`,
+      `/login?redirect=${encodeURIComponent(`/admin/events/series/${seriesId}/edit`)}`,
     );
   }
 
@@ -341,8 +341,8 @@ export default function EditSeries({ loaderData }: Route.ComponentProps) {
         className="mb-6"
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Event Series", to: "/admin/series" },
-          { label: series.name, to: `/admin/series/${series.id}` },
+          { label: "Event Series", to: "/admin/events/series" },
+          { label: series.name, to: `/admin/events/series/${series.id}` },
           { label: "Edit" },
         ]}
       />

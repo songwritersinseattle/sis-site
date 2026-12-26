@@ -99,7 +99,7 @@ async function describeTarget(
         summary: {
           subject: "Classified ad reported",
           description: `the classified ad "${ad.title}"`,
-          url: "/admin/classified-reports",
+          url: "/admin/classifieds/reports",
           ctaLabel: "Review in moderation queue",
         },
         notificationType: "classifiedAdReported",
@@ -115,7 +115,7 @@ async function describeTarget(
         summary: {
           subject: "Message reported",
           description: "a message",
-          url: "/admin/message-reports",
+          url: "/admin/users/message-reports",
           ctaLabel: "Review in moderation queue",
         },
         notificationType: "messageReported",
@@ -135,7 +135,7 @@ async function describeTarget(
         summary: {
           subject: "Conversation reported",
           description: "a conversation",
-          url: "/admin/message-reports",
+          url: "/admin/users/message-reports",
           ctaLabel: "Review in moderation queue",
         },
         notificationType: "messageReported",
@@ -152,7 +152,7 @@ async function describeTarget(
         summary: {
           subject: `Comment reported: ${title}`,
           description: `a comment on "${title}"`,
-          url: "/admin/comments",
+          url: "/admin/events/comments",
           ctaLabel: "Review in moderation queue",
           quote: comment.body,
         },

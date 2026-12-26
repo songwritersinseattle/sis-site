@@ -62,14 +62,14 @@ export const NOTIFICATION_TYPES = {
     defaultEnabled: true,
   },
   // Admin-only in practice — only ever sent to superadmins, since they're
-  // the audience for the /admin/comments moderation queue (#144). Hidden
+  // the audience for the /admin/events/comments moderation queue (#144). Hidden
   // from the preferences form for anyone else (my-account/profile.tsx).
   commentReported: {
     label: "a comment is reported",
     defaultEnabled: true,
   },
   // Admin-only like commentReported above — the audience for the
-  // /admin/message-reports queue (#200).
+  // /admin/users/message-reports queue (#200).
   messageReported: {
     label: "a message or conversation is reported",
     defaultEnabled: true,

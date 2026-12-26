@@ -74,36 +74,60 @@ describe("NavigationBar unread messages", () => {
   });
 });
 
-describe("NavigationBar Admin link", () => {
-  it("is shown to a user whose ability can access the admin area", async () => {
+describe("NavigationBar Admin menu", () => {
+  const adminMenu = () => screen.queryByRole("button", { name: "Admin" });
+
+  async function adminMenuTitles(subjects: string[]) {
     signedInUser = {
       ...member,
-      abilityRules: [{ action: "access", subject: "Admin" }],
-    } as typeof member;
+      abilityRules: [
+        { action: "access", subject: "Admin" },
+        ...subjects.map((subject) => ({ action: "manage", subject })),
+      ],
+    } as unknown as typeof member;
     renderNavigationBar();
-
-    expect(await screen.findByRole("link", { name: "Admin" })).toHaveAttribute(
-      "href",
-      "/admin",
+    // The bar draws its items twice; the first is the mobile list, whose
+    // links are in the page whether or not it is open.
+    const [button] = await screen.findAllByRole("button", { name: "Admin" });
+    return [...button!.nextElementSibling!.querySelectorAll("a")].map(
+      (link) => link.textContent,
     );
+  }
+
+  it("lists every group A to Z for someone who can manage them all", async () => {
+    expect(
+      await adminMenuTitles([
+        "Banner",
+        "ClassifiedCategory",
+        "Coupon",
+        "EventCategory",
+        "EventSeries",
+        "NavigationItem",
+        "Page",
+        "Post",
+        "Term",
+        "User",
+      ]),
+    ).toEqual(["Classifieds", "CMS", "Events", "Users"]);
   });
 
-  it("is not shown to a signed-in user without that ability", async () => {
+  it("lists only the groups with something the user can manage", async () => {
+    expect(await adminMenuTitles(["Banner"])).toEqual(["CMS"]);
+  });
+
+  it("is not shown to a signed-in user without admin access", async () => {
     renderNavigationBar();
 
     await screen.findByRole("link", { name: "My Account" });
-    expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+    expect(adminMenu()).toBeNull();
   });
 
   it("follows the ability, not the role names", async () => {
-    signedInUser = {
-      ...member,
-      roles: ["superadmin"],
-    } as typeof member;
+    signedInUser = { ...member, roles: ["superadmin"] } as typeof member;
     renderNavigationBar();
 
     await screen.findByRole("link", { name: "My Account" });
-    expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+    expect(adminMenu()).toBeNull();
   });
 });
 

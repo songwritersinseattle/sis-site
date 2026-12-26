@@ -58,7 +58,7 @@ function makeCreateSeriesRequest(fields: Record<string, string>): Request {
   for (const [key, value] of Object.entries(fields)) {
     formData.set(key, value);
   }
-  return new Request("http://localhost/admin/series", {
+  return new Request("http://localhost/admin/events/series", {
     method: "POST",
     body: formData,
   });

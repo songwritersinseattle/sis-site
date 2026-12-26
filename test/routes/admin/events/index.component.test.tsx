@@ -82,7 +82,7 @@ describe("admin events table", () => {
       within(showcaseRow)
         .getAllByRole("link", { name: "Monthly Showcase" })
         .map((link) => link.getAttribute("href")),
-    ).toEqual(["/events/1/manage", "/admin/series/7"]);
+    ).toEqual(["/events/1/manage", "/admin/events/series/7"]);
 
     const meetupRow = screen.getByText("Songwriter Meetup").closest("tr")!;
     expect(within(meetupRow).getByText("Standalone")).toBeVisible();

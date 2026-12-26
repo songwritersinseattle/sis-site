@@ -42,7 +42,7 @@ function makeArgs(fields?: Record<string, string>) {
   const context = new Map();
   context.set(userContext, { id: ADMIN, roles: ["superadmin"] });
   return {
-    request: new Request("http://localhost/admin/classified-reports", {
+    request: new Request("http://localhost/admin/classifieds/reports", {
       method: fields ? "POST" : "GET",
       body: fields ? new URLSearchParams(fields) : undefined,
     }),

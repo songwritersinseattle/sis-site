@@ -236,7 +236,7 @@ describe("attendees loader", () => {
   });
 
   // The only admin surface a standalone event has at all — it has no
-  // series, so /admin/series (which only ever reaches series-backed
+  // series, so /admin/events/series (which only ever reaches series-backed
   // events) can't show its pending applications the way it does for a
   // series. This page has to.
   it("surfaces a standalone event's pending application, with its tier's capacity", async () => {

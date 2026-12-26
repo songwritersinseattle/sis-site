@@ -70,7 +70,7 @@ export type CommentReportSummary = {
 /**
  * Unresolved-report info for every reported comment on one event, keyed by
  * commentId — feeds the inline moderation indicator on the event detail page
- * (#144 follow-up) so a moderator doesn't have to go to /admin/comments to
+ * (#144 follow-up) so a moderator doesn't have to go to /admin/events/comments to
  * spot and act on a report. Deliberately scoped to a single event (unlike
  * getReportedComments' full queue) since that's all a detail-page load needs.
  */

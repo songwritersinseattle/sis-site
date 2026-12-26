@@ -109,7 +109,7 @@ export default function AdminPageShow({
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Pages", to: "/admin/pages" },
+          { label: "Pages", to: "/admin/cms/pages" },
           { label: initialValues.title },
         ]}
       />
@@ -127,7 +127,7 @@ export default function AdminPageShow({
             "Draft: only editors can see it, in the preview below."
           )}{" "}
           ·{" "}
-          <TextLink to={`/admin/pages/${params.pageId}/history`}>
+          <TextLink to={`/admin/cms/pages/${params.pageId}/history`}>
             History
           </TextLink>
         </p>

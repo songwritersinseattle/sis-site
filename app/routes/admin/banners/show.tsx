@@ -107,7 +107,7 @@ export default function AdminBannerShow({ loaderData }: Route.ComponentProps) {
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Banners", to: "/admin/banners" },
+          { label: "Banners", to: "/admin/cms/banners" },
           { label: initialValues.title || "Banner" },
         ]}
       />

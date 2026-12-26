@@ -283,7 +283,7 @@ The root loader returns the menu (`getNavigation`, `app/lib/navigation.server.ts
 
 ## Page admin (#626)
 
-`/admin/pages` lists, creates, edits, previews and deletes pages (`app/routes/admin/pages/`, `app/lib/pageAdmin.server.ts`). The layout is gated by `manage` `Page`, and each action checks its own: `create` on `new`, `update` and `delete` on the record.
+`/admin/cms/pages` lists, creates, edits, previews and deletes pages (`app/routes/admin/pages/`, `app/lib/pageAdmin.server.ts`). The layout is gated by `manage` `Page`, and each action checks its own: `create` on `new`, `update` and `delete` on the record.
 
 - **The body opens in rich text only when rich text can write it back unchanged.** What the rich-text mode holds is in `markdownEditorSchema.ts` (see "Rich-text editor: tables and raw HTML (#677)"); anything else it rewrites or drops. `markdownEditorMode` (`app/lib/markdownEditorMode.server.ts`) runs the editor's own parser and serializer over the body in the loader and compares the rendered HTML; a difference opens it in source. Changes that don't alter what a visitor sees (`_x_` written back as `*x*`, bold and italic nested the other way, a link split around a bold word) don't count, but they do change the markdown text, so a first save in rich text can show as a larger diff in the history than the edit was. `MarkdownEditorField` takes a `defaultMode` for this, and the toggle still switches either way. The source editor wraps lines, because a markdown paragraph is one long line.
 - **Every save that changes the title or body adds a `content_revisions` row**, signed by the editor, in the same transaction. A save that only changes the slug or a setting adds none, so the history is real edits. The import wrote each page's first revision; nothing else wrote revisions until now, which is why the history UI (#630) depends on this. Deleting a page keeps its revisions.
@@ -297,7 +297,7 @@ The root loader returns the menu (`getNavigation`, `app/lib/navigation.server.ts
 
 ## Post admin (#627)
 
-`/admin/posts` lists, creates, edits, previews and deletes posts (`app/routes/admin/posts/`, `app/lib/postAdmin.server.ts`), gated like the page admin: `manage` `Post` on the layout, `create`, `update` and `delete` in each action. It shares what it can with the page admin instead of copying it: `contentAdmin.server.ts` (revisions, the slug-taken check, finding links), `contentSlug.ts`, `SlugChangeWarning`, `markdownEditorMode`, and `PostContent` for the preview, which the public post route renders too.
+`/admin/cms/posts` lists, creates, edits, previews and deletes posts (`app/routes/admin/posts/`, `app/lib/postAdmin.server.ts`), gated like the page admin: `manage` `Post` on the layout, `create`, `update` and `delete` in each action. It shares what it can with the page admin instead of copying it: `contentAdmin.server.ts` (revisions, the slug-taken check, finding links), `contentSlug.ts`, `SlugChangeWarning`, `markdownEditorMode`, and `PostContent` for the preview, which the public post route renders too.
 
 - **Dates are days.** The imported posts' dates are midnight UTC and shown in UTC, so the form has a "Published" box and a date field (`2013-08-25`), stored the same way. Published with the date blank is dated today in Seattle, not UTC, so an evening publish isn't dated tomorrow. Unchecking "Published" makes it a draft and drops the date; ticking it again asks for one.
 - **Author and byline are two fields, and the site reads only the byline.** The author picker sets `authorUserId` (a real member; new posts default to the editor). The byline is the text shown under the title, `authorName`. Leave it blank and it is filled from the member's name _when saved_, so a later rename doesn't change old posts. The public site doesn't read `authorUserId` yet, and a post by a member has no author-archive link, because that archive is keyed by the WordPress login. Both are for when posts are credited to members properly.
@@ -311,7 +311,7 @@ The root loader returns the menu (`getNavigation`, `app/lib/navigation.server.ts
 
 ## Term admin (#628)
 
-`/admin/terms` lists, creates, renames, merges and deletes tags and categories, with how many posts use each (`app/routes/admin/terms/`, `app/lib/termAdmin.server.ts`). Terms are their own ability subject, `Term`, a content subject like `Page` and `Post`, so a content-editor role can be given terms without posts.
+`/admin/cms/terms` lists, creates, renames, merges and deletes tags and categories, with how many posts use each (`app/routes/admin/terms/`, `app/lib/termAdmin.server.ts`). Terms are their own ability subject, `Term`, a content subject like `Page` and `Post`, so a content-editor role can be given terms without posts.
 
 - **Merge is the way to fix a duplicate or misspelt term.** Merging A into B tags A's posts with B, then deletes A; a post that had both keeps B once (A's tagging is dropped before the rest move, so the unique `taggings` constraint is never hit). A tag can only merge into a tag, and a category into a category, since they are shown in different places. It needs the `delete` ability as well as `update`, because it deletes a term.
 - **Delete takes the term off its posts and keeps the posts**: `taggings.term_id` cascades, so no code does it. The confirmation says how many posts it is on and points at merge.
@@ -321,7 +321,7 @@ The root loader returns the menu (`getNavigation`, `app/lib/navigation.server.ts
 
 ## Navigation admin (#629)
 
-`/admin/navigation` edits the site menu (`app/routes/admin/navigation/`, `app/lib/navigationAdmin.server.ts`), gated by `manage` `NavigationItem` on the layout and `create`, `update` and `delete` on each action. The menu itself is the preview: the bar at the top reads the same table and `getNavigation` on every request, so a saved change shows at once.
+`/admin/cms/navigation` edits the site menu (`app/routes/admin/navigation/`, `app/lib/navigationAdmin.server.ts`), gated by `manage` `NavigationItem` on the layout and `create`, `update` and `delete` on each action. The menu itself is the preview: the bar at the top reads the same table and `getNavigation` on every request, so a saved change shows at once.
 
 - **The tree is two levels, because the bar draws two**: the top level has links and submenus, and a submenu has links, headings and dividers. The admin enforces it (a submenu can't go in a submenu, a heading or divider needs one), since the table's check doesn't.
 - **Reordering is Up and Down buttons, not drag and drop.** They work from the keyboard and on a phone. A move renumbers the item's siblings 0, 1, 2… before swapping, so it is right however the positions were left (the import numbers them from 0, but nothing else guarantees it), and at either end it does nothing, which a stale page can ask for. New items go at the end of their submenu.
@@ -334,7 +334,7 @@ The root loader returns the menu (`getNavigation`, `app/lib/navigation.server.ts
 
 ## Revisions UI (#630)
 
-Each page and post has a history, at `/admin/pages/:id/history` and `/admin/posts/:id/history` (a "History" link beside the status line on the edit screen), and one screen per version beside it. The two kinds share everything but their four thin routes: `contentAdmin.server.ts` (`listRevisions`, `getRevision`, `restoreRevision`), `routes/admin/revisions.server.ts` (the loaders and the restore action, with a table of what differs per kind), `revisionDiff.ts`, and the `RevisionHistory`, `RevisionView` and `RevisionDiff` components.
+Each page and post has a history, at `/admin/cms/pages/:id/history` and `/admin/cms/posts/:id/history` (a "History" link beside the status line on the edit screen), and one screen per version beside it. The two kinds share everything but their four thin routes: `contentAdmin.server.ts` (`listRevisions`, `getRevision`, `restoreRevision`), `routes/admin/revisions.server.ts` (the loaders and the restore action, with a table of what differs per kind), `revisionDiff.ts`, and the `RevisionHistory`, `RevisionView` and `RevisionDiff` components.
 
 - **Restore saves a new version; it never rewinds.** Putting a revision back sets the record's title and body and adds a revision, signed by the editor, so history only ever grows and a restore can itself be undone. Nothing else about the record changes: its slug, whether it is published, a post's date, author and tags. Restoring a version the record already has does nothing and says so, rather than adding a copy.
 - **Seeing history, like restoring, needs `update` on the record**, since a revision of a draft is the draft. The layouts' `manage` gate still applies first.

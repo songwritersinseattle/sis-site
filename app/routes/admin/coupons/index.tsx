@@ -102,7 +102,7 @@ export async function action({ request }: Route.ActionArgs) {
         return { formState: { errors: [result.error], values: {} } };
       }
       const newCoupon = await createCoupon(result.data);
-      return redirect(`/admin/coupons/${newCoupon.id}`);
+      return redirect(`/admin/events/coupons/${newCoupon.id}`);
     }
     case "deleteCoupon": {
       const id = Number(formData.get("id"));
@@ -144,7 +144,7 @@ export default function AdminCoupons({ loaderData }: Route.ComponentProps) {
             {couponRows.map((coupon) => (
               <tr key={coupon.id} className="border-b border-gray-200">
                 <td className="py-2 pr-4 font-mono">
-                  <TextLink to={`/admin/coupons/${coupon.id}`}>
+                  <TextLink to={`/admin/events/coupons/${coupon.id}`}>
                     {coupon.code}
                   </TextLink>
                 </td>

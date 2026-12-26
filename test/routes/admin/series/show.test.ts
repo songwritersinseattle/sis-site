@@ -230,7 +230,7 @@ function makePostRequest(fields: Record<string, string>): Request {
   for (const [key, value] of Object.entries(fields)) {
     formData.set(key, value);
   }
-  return new Request("http://localhost/admin/series/1", {
+  return new Request("http://localhost/admin/events/series/1", {
     method: "POST",
     body: formData,
   });

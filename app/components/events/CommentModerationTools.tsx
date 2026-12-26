@@ -10,7 +10,7 @@ export type ModeratedComment = {
   authorId: string;
 };
 
-// Callers post to different routes (the standalone /admin/comments queue vs.
+// Callers post to different routes (the standalone /admin/events/comments queue vs.
 // an event page's own action) with different _action names, so the actual
 // strings stay caller-owned rather than baked in here.
 export type CommentModerationActionNames = {

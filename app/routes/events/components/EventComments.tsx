@@ -99,7 +99,7 @@ const EVENT_PAGE_MODERATION_ACTION_NAMES = {
 
 /**
  * The moderator-only "⚠ Reported" indicator/link (#144 follow-up) — pops up
- * the same edit/delete/dismiss tools as /admin/comments right on the event
+ * the same edit/delete/dismiss tools as /admin/events/comments right on the event
  * page, so a moderator doesn't have to leave the thread to act on a report.
  * Only rendered when commentReportSummaries has an entry for this comment,
  * i.e. it has at least one unresolved report.

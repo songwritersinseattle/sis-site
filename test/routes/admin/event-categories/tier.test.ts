@@ -76,7 +76,7 @@ function makeArgs(categoryId: number, tierId: number, request?: Request): any {
     request:
       request ??
       new Request(
-        `http://localhost/admin/event-categories/${categoryId}/tiers/${tierId}`,
+        `http://localhost/admin/events/categories/${categoryId}/tiers/${tierId}`,
       ),
   };
 }
@@ -91,7 +91,7 @@ function makePostRequest(
     formData.set(key, value);
   }
   return new Request(
-    `http://localhost/admin/event-categories/${categoryId}/tiers/${tierId}`,
+    `http://localhost/admin/events/categories/${categoryId}/tiers/${tierId}`,
     { method: "POST", body: formData },
   );
 }

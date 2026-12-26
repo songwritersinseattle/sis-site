@@ -312,7 +312,7 @@ describe("notifyReported for messages", () => {
       {
         subject: "Message reported",
         description: "a message",
-        url: "/admin/message-reports",
+        url: "/admin/users/message-reports",
         ctaLabel: "Review in moderation queue",
       },
       "rude",

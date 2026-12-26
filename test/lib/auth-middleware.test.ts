@@ -226,14 +226,14 @@ describe("requireCanAllMiddleware", () => {
     const middleware = requireCanAllMiddleware("read", "Page");
     const ctx = makeContext(null);
     const result = await middleware(
-      makeArgs(makeRequest("http://localhost/admin/pages"), ctx),
+      makeArgs(makeRequest("http://localhost/admin/cms/pages"), ctx),
       next,
     );
 
     expect(result?.status).toBe(302);
     const location = result?.headers.get("Location") ?? "";
     expect(location).toContain("/login");
-    expect(location).toContain(encodeURIComponent("/admin/pages"));
+    expect(location).toContain(encodeURIComponent("/admin/cms/pages"));
   });
 
   it("returns 403 when the user's ability does not allow it", async () => {

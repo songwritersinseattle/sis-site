@@ -141,7 +141,7 @@ export default function AdminPostShow({
       <Breadcrumbs
         items={[
           { label: "Admin", to: "/admin" },
-          { label: "Posts", to: "/admin/posts" },
+          { label: "Posts", to: "/admin/cms/posts" },
           { label: initialValues.title },
         ]}
       />
@@ -161,7 +161,7 @@ export default function AdminPostShow({
             "Draft: only editors can see it, in the preview below."
           )}{" "}
           ·{" "}
-          <TextLink to={`/admin/posts/${params.postId}/history`}>
+          <TextLink to={`/admin/cms/posts/${params.postId}/history`}>
             History
           </TextLink>
         </p>

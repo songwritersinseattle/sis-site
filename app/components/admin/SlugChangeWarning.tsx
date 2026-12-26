@@ -42,13 +42,17 @@ export function SlugChangeWarning({
           <ul className="list-disc pl-5">
             {linkers.pages.map((page) => (
               <li key={`page-${page.id}`}>
-                <TextLink to={`/admin/pages/${page.id}`}>{page.title}</TextLink>{" "}
+                <TextLink to={`/admin/cms/pages/${page.id}`}>
+                  {page.title}
+                </TextLink>{" "}
                 (page)
               </li>
             ))}
             {linkers.posts.map((post) => (
               <li key={`post-${post.id}`}>
-                <TextLink to={`/admin/posts/${post.id}`}>{post.title}</TextLink>{" "}
+                <TextLink to={`/admin/cms/posts/${post.id}`}>
+                  {post.title}
+                </TextLink>{" "}
                 (post)
               </li>
             ))}
