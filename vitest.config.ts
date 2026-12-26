@@ -3,11 +3,11 @@ import { readdirSync, readFileSync } from "fs";
 import path from "path";
 
 // Loading the app's modules afresh for every test file is most of what the suite
-// costs on CI's two CPUs, and only some files need it. A file that replaces a
-// module or a global, or renders into a DOM, gets its own copy of everything
-// ("isolated"); the rest share one copy per worker ("shared"). Which is which is
-// read from the file itself, so a new test lands in the right one by itself.
-const needsIsolation = /\bvi\.(mock|doMock|stubGlobal|stubEnv)\b|happy-dom/;
+// costs on CI, and only some files need it. A file that replaces a module gets
+// its own copy of everything ("isolated"); the rest share one copy per worker
+// ("shared"). Which is which is read from the file itself, so a new test lands
+// in the right one by itself.
+const needsIsolation = /\bvi\.(mock|doMock)\b/;
 const testFiles = readdirSync(path.resolve(import.meta.dirname, "test"), {
   recursive: true,
   encoding: "utf8",
@@ -23,6 +23,10 @@ const isolatedFiles = testFiles.filter((file) =>
 export default defineConfig({
   test: {
     environment: "node",
+    // Undo vi.stubGlobal and vi.stubEnv before each test, so a file that stubs
+    // can share its modules with other files.
+    unstubGlobals: true,
+    unstubEnvs: true,
     setupFiles: ["./vitest.setup.ts"],
     projects: [
       {

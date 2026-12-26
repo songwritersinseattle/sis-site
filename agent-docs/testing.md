@@ -10,9 +10,9 @@ The project uses **Vitest** with two test styles.
 
 ## Isolated and shared test files
 
-`vitest.config.ts` splits the files into two projects. A file that uses `vi.mock`, `vi.doMock`, `vi.stubGlobal`, `vi.stubEnv` or `happy-dom` is **isolated**: it loads every module afresh. All other files are **shared**: each worker loads a module once and reuses it for file after file, which is much faster on CI's two CPUs. The split is made from the file's contents, so there is nothing to register.
+`vitest.config.ts` splits the files into two projects. A file that uses `vi.mock` or `vi.doMock` is **isolated**: it loads every module afresh. All other files are **shared**: each worker loads a module once and reuses it for file after file, which is much faster. The split is made from the file's contents, so there is nothing to register.
 
-So a shared file must not leave anything behind, or count on a fresh module: restore spies, timers and `process.env` changes, and don't expect a module-level counter (such as `insertTestUser`'s numbering) to start from zero. A failure that depends on file order shows up with `yarn test --sequence.shuffle.files`.
+`vi.stubGlobal` and `vi.stubEnv` are undone before each test, and happy-dom files can be shared. So a shared file must not leave anything behind, or count on a fresh module: restore spies, timers and `process.env` changes, and don't expect a module-level counter (such as `insertTestUser`'s numbering) to start from zero. A failure that depends on file order shows up with `yarn test --sequence.shuffle.files`.
 
 ## Real-database tests (`setupDb()`/`app/test/db.ts`)
 
