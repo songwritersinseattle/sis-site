@@ -9,8 +9,6 @@ import type {
   RosterEntryDisplay,
 } from "~/lib/events/display";
 
-vi.mock("~/lib/db", () => ({ db: {} }));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

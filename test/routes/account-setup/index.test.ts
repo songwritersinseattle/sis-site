@@ -4,20 +4,6 @@ import { readDbContext } from "~/lib/db-context";
 import { getProfileLinks } from "~/lib/profileLinks.server";
 import { loader, action } from "~/routes/account-setup/index";
 
-vi.mock("react-router", () => ({
-  redirect: (url: string, init?: ResponseInit) =>
-    new Response(null, {
-      status: 302,
-      headers: { Location: url, ...(init?.headers as Record<string, string>) },
-    }),
-  useFetcher: () => ({ submit: () => {}, Form: () => null, state: "idle" }),
-  createContext: () => ({}),
-}));
-
-vi.mock("~/lib/db", async () => await import("~/test/db"));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-
 const enqueueListmonkSync = vi
   .fn<(...args: unknown[]) => Promise<void>>()
   .mockResolvedValue(undefined);

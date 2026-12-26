@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -21,22 +20,6 @@ import {
   insertCredentialAccount,
   stubDbTransactions,
 } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("react-router")>()),
-  Link: () => null,
-}));
-
-vi.mock("~/lib/db", async () => await import("~/test/db"));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-  abilityContext: { _key: "ability" },
-}));
-
-// ── imports that need mocks to be registered first ────────────────────────────
 
 import { user as userTable } from "~/lib/db/schema";
 

@@ -13,8 +13,6 @@ import { CategoryInfoForm } from "~/routes/admin/event-categories/components/Cat
 import { FieldsPanel } from "~/routes/admin/event-categories/components/FieldsPanel";
 import { TiersPanel } from "~/routes/admin/event-categories/components/TiersPanel";
 
-vi.mock("~/lib/db", () => ({ db: {} }));
-
 const MESSAGE = "The server says no";
 
 type Case = {

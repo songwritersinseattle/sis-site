@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -19,22 +18,6 @@ import {
   stubDbTransactions,
   db,
 } from "~/test/db";
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  Link: () => null,
-}));
-
-vi.mock("~/lib/auth-middleware", () => ({
-  requireCanAllMiddleware: () => () => undefined,
-}));
-
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-}));
 
 import { user, session, userRoles } from "~/lib/db/authSchema";
 import { eq } from "drizzle-orm";

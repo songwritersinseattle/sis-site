@@ -12,7 +12,6 @@ import SignupPasskeyUI from "~/components/auth/SignupPasskeyUI";
 import SignupUI from "~/components/auth/SignupUI";
 import MyAccountSecurity from "~/routes/my-account/security";
 
-vi.mock("~/lib/db", () => ({ db: {} }));
 vi.mock("~/lib/auth.server", () => ({ auth: {} }));
 vi.mock("~/lib/auth-client", () => ({ authClient: { signIn: {} } }));
 vi.mock("@simplewebauthn/browser", () => ({

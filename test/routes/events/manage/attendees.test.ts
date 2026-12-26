@@ -22,24 +22,6 @@ import {
 
 // ── module mocks ──────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-vi.mock("~/components/Button", () => ({ Button: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-  abilityContext: { _key: "ability" },
-}));
-
-vi.mock("~/lib/events/manageEventContext", () => ({
-  manageEventContext: { _key: "manageEvent" },
-}));
-
 // acceptPerformerRequestAndNotify/rejectPerformerRequestAndNotify
 // (applicationNotifications.server.ts) pull in emails.server.ts's
 // env-validated mail transport — mocked so this file doesn't need real

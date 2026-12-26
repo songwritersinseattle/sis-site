@@ -3,14 +3,6 @@ import { userContext } from "~/lib/auth-context";
 import { defineAbilitiesFor, type AppAbility } from "~/lib/abilities";
 import { loader } from "~/routes/my-account/receipt";
 
-vi.mock("react-router", () => ({
-  redirect: (url: string) =>
-    new Response(null, { status: 302, headers: { Location: url } }),
-  // auth-context.ts calls this at module load time to mint userContext /
-  // sessionContext keys — a plain object is all a test needs it to be.
-  createContext: () => ({}),
-}));
-
 const getReceiptUrlForPayment =
   vi.fn<(paymentId: number, ability: AppAbility) => Promise<string | null>>();
 vi.mock("~/lib/events/payments.server", () => ({

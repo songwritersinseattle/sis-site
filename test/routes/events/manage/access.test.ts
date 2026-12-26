@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -11,28 +10,6 @@ import {
 import { readDbContext } from "~/lib/db-context";
 import { loader, action } from "~/routes/events/manage/access";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-vi.mock("react-router", () => ({
-  createContext: () => ({}),
-  useFetcher: () => ({ Form: () => null, state: "idle", data: undefined }),
-}));
-
-vi.mock("~/components/Box", () => ({ Box: () => null }));
-vi.mock("~/components/ConfirmDialog", () => ({ ConfirmDialog: () => null }));
-vi.mock("~/lib/form-contexts", () => ({ useAppForm: () => ({}) }));
-
-vi.mock("~/lib/auth-context", () => ({
-  userContext: { _key: "user" },
-  abilityContext: { _key: "ability" },
-}));
-
-vi.mock("~/lib/events/manageEventContext", () => ({
-  manageEventContext: { _key: "manageEvent" },
-}));
-
-// ── imports after mocks ───────────────────────────────────────────────────────
 
 import { and, eq } from "drizzle-orm";
 import { userContext } from "~/lib/auth-context";
