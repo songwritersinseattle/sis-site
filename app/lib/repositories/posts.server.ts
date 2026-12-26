@@ -26,7 +26,7 @@ export async function findPostById(db: ReadDb, id: number) {
 
 export async function findPublishedPostBySlug(db: ReadDb, slug: string) {
   const [post] = await db
-    .select(summaryColumns)
+    .select({ ...summaryColumns, id: posts.id })
     .from(posts)
     .where(and(eq(posts.slug, slug), isPublished))
     .limit(1);

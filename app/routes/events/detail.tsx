@@ -93,7 +93,7 @@ import { Markdown } from "~/components/ui/Markdown";
 import { Heading1, Heading2 } from "~/components/ui/Typography";
 import { Box } from "~/components/ui/Box";
 import { Button } from "~/components/ui/Button";
-import { AdminFooter } from "~/components/events/AdminFooter";
+import { AdminFooter } from "~/components/AdminFooter";
 import AddToCalendarButtons from "~/components/events/AddToCalendarButtons";
 import EventApplyForm from "~/components/TierApplicationForm/EventApplyForm";
 import { PendingApplicationPanel } from "~/components/events/PendingApplicationPanel";

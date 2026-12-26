@@ -47,7 +47,7 @@ export function renderPage(page: {
 export async function getPublishedPage(
   db: ReadDb,
   slug: string,
-): Promise<PublishedPage | undefined> {
+): Promise<(PublishedPage & { id: number }) | undefined> {
   const page = await findPublishedPageBySlug(db, slug);
-  return page && renderPage(page);
+  return page && { id: page.id, ...renderPage(page) };
 }
