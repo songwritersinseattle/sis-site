@@ -6,8 +6,8 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { stripeClient } from "~/test/stripe";
 import {
   setupDb,
   teardownDb,
@@ -42,18 +42,19 @@ import {
 } from "~/lib/db/schema";
 import { eventTimes } from "~/test/events";
 
-const createRefund = vi.fn<() => Promise<{ id: string }>>(async () => ({
-  id: "re_test_1",
-}));
-const createPaymentIntent = vi.fn<
-  () => Promise<{ id: string; status: string }>
->(async () => ({ id: "pi_test_approve", status: "succeeded" }));
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    refunds: { create: createRefund },
-    paymentIntents: { create: createPaymentIntent },
-  }),
-}));
+const createRefund = stripeClient.refunds.create;
+beforeEach(() => {
+  createRefund.mockImplementation(async () => ({
+    id: "re_test_1",
+  }));
+});
+const createPaymentIntent = stripeClient.paymentIntents.create;
+beforeEach(() => {
+  createPaymentIntent.mockImplementation(async () => ({
+    id: "pi_test_approve",
+    status: "succeeded",
+  }));
+});
 
 beforeAll(async () => {
   await setupDb();

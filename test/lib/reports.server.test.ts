@@ -8,6 +8,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { mailTransport, sentMail, sentSubjects, textOf } from "~/test/mail";
 import { eq } from "drizzle-orm";
 import {
   setupDb,
@@ -18,12 +19,6 @@ import {
   db,
   insertTestUser,
 } from "~/test/db";
-
-vi.mock("~/lib/events/emails.server", () => ({
-  sendReportedNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
 
 import { eventTimes } from "~/test/events";
 import {
@@ -45,7 +40,6 @@ import {
   submitReport,
   type ReportTarget,
 } from "~/lib/reports.server";
-import { sendReportedNotification } from "~/lib/events/emails.server";
 import { setNotificationEnabled } from "~/lib/notifications.server";
 
 beforeAll(async () => {
@@ -246,22 +240,14 @@ describe("notifyReported", () => {
     const { target } = await insertAd();
     const reporterId = await insertTestUser();
     await insertAdmin();
-    vi.mocked(sendReportedNotification).mockClear();
 
     await notifyReported(target, reporterId, "spam");
 
-    expect(sendReportedNotification).toHaveBeenCalledTimes(1);
-    expect(sendReportedNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "admin@example.com" }),
-      expect.objectContaining({ id: reporterId }),
-      {
-        subject: "Classified ad reported",
-        description: 'the classified ad "Wanted: bass"',
-        url: "/admin/classifieds/reports",
-        ctaLabel: "Review in moderation queue",
-      },
-      "spam",
-    );
+    expect(sentMail).toHaveLength(1);
+    expect(sentSubjects()).toEqual([
+      "admin@example.com: Classified ad reported",
+    ]);
+    expect(textOf(sentMail[0])).toContain('the classified ad "Wanted: bass"');
   });
 
   it("sends nothing to an admin who opted out", async () => {
@@ -269,11 +255,10 @@ describe("notifyReported", () => {
     const reporterId = await insertTestUser();
     await insertAdmin();
     await setNotificationEnabled("admin", "classifiedAdReported", false);
-    vi.mocked(sendReportedNotification).mockClear();
 
     await notifyReported(target, reporterId, null);
 
-    expect(sendReportedNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 });
 
@@ -303,7 +288,6 @@ describe("notifyReported for event comments", () => {
       .insert(eventComments)
       .values({ eventId: event.id, userId: authorId, body: "Buy my stuff" })
       .returning({ id: eventComments.id });
-    vi.mocked(sendReportedNotification).mockClear();
 
     await notifyReported(
       { kind: "event_comment", commentId: comment.id },
@@ -311,18 +295,11 @@ describe("notifyReported for event comments", () => {
       "spam",
     );
 
-    expect(sendReportedNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "admin@example.com" }),
-      expect.objectContaining({ id: reporterId }),
-      {
-        subject: "Comment reported: Test Night",
-        description: 'a comment on "Test Night"',
-        url: "/admin/events/comments",
-        ctaLabel: "Review in moderation queue",
-        quote: "Buy my stuff",
-      },
-      "spam",
-    );
+    expect(sentSubjects()).toEqual([
+      "admin@example.com: Comment reported: Test Night",
+    ]);
+    expect(textOf(sentMail[0])).toContain('a comment on "Test Night"');
+    expect(textOf(sentMail[0])).toContain("Buy my stuff");
   });
 });
 
@@ -331,7 +308,6 @@ describe("submitReport", () => {
     const { target } = await insertAd();
     const reporterId = await insertTestUser();
     await insertAdmin();
-    vi.mocked(sendReportedNotification).mockClear();
 
     expect(await submitReport(target, reporterId, "spam")).toEqual({
       ok: true,
@@ -343,27 +319,26 @@ describe("submitReport", () => {
     });
 
     expect(await db.select().from(reports)).toHaveLength(1);
-    expect(sendReportedNotification).toHaveBeenCalledTimes(1);
+    expect(sentMail).toHaveLength(1);
   });
 
   it("emails nobody when the report is refused", async () => {
     const { posterId, target } = await insertAd();
     await insertAdmin();
-    vi.mocked(sendReportedNotification).mockClear();
 
     expect(await submitReport(target, posterId, null)).toEqual({
       error: "You can't report your own ad",
     });
-    expect(sendReportedNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("still records the report if the email fails", async () => {
     const { target } = await insertAd();
     const reporterId = await insertTestUser();
     await insertAdmin();
-    vi.mocked(sendReportedNotification).mockRejectedValueOnce(
-      new Error("SES down"),
-    );
+    const send = vi
+      .spyOn(mailTransport, "sendMail")
+      .mockRejectedValueOnce(new Error("SES down"));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     expect(await submitReport(target, reporterId, null)).toEqual({
@@ -371,6 +346,7 @@ describe("submitReport", () => {
       isNew: true,
     });
     expect(await db.select().from(reports)).toHaveLength(1);
+    send.mockRestore();
     log.mockRestore();
   });
 });

@@ -6,8 +6,8 @@ import {
   afterAll,
   beforeEach,
   afterEach,
-  vi,
 } from "vitest";
+import { sentMail, sentSubjects, textOf } from "~/test/mail";
 import { eq } from "drizzle-orm";
 import {
   setupDb,
@@ -31,11 +31,6 @@ import {
   user,
 } from "~/lib/db/schema";
 import { setEnabledNotificationTypes } from "~/lib/notifications.server";
-import type {
-  sendHostApplicationDecidedNotification,
-  sendApplicationWithdrawalConfirmation,
-  sendHostApplicationWithdrawnNotification,
-} from "~/lib/events/emails.server";
 import {
   acceptPerformerRequestAndNotify,
   rejectPerformerRequestAndNotify,
@@ -44,53 +39,12 @@ import {
 import { eventTimes } from "~/test/events";
 import { defineAbilitiesFor } from "~/lib/abilities";
 
-const {
-  mockSendHostApplicationDecidedNotification,
-  mockSendApplicationWithdrawalConfirmation,
-  mockSendHostApplicationWithdrawnNotification,
-} = vi.hoisted(() => ({
-  mockSendHostApplicationDecidedNotification: vi
-    .fn<typeof sendHostApplicationDecidedNotification>()
-    .mockResolvedValue(undefined),
-  mockSendApplicationWithdrawalConfirmation: vi
-    .fn<typeof sendApplicationWithdrawalConfirmation>()
-    .mockResolvedValue(undefined),
-  mockSendHostApplicationWithdrawnNotification: vi
-    .fn<typeof sendHostApplicationWithdrawnNotification>()
-    .mockResolvedValue(undefined),
-}));
-
-vi.mock("~/lib/events/emails.server", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("~/lib/events/emails.server")>();
-  return {
-    ...actual,
-    sendHostApplicationDecidedNotification:
-      mockSendHostApplicationDecidedNotification,
-    sendApplicationWithdrawalConfirmation:
-      mockSendApplicationWithdrawalConfirmation,
-    sendHostApplicationWithdrawnNotification:
-      mockSendHostApplicationWithdrawnNotification,
-  };
-});
-
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({
-    paymentIntents: { create: vi.fn<() => Promise<never>>() },
-  }),
-}));
-
 beforeAll(async () => {
   await setupDb();
   stubDbTransactions();
 });
 afterAll(teardownDb);
 beforeEach(resetDb);
-beforeEach(() => {
-  mockSendHostApplicationDecidedNotification.mockClear();
-  mockSendApplicationWithdrawalConfirmation.mockClear();
-  mockSendHostApplicationWithdrawnNotification.mockClear();
-});
 afterEach(rollbackDb);
 
 async function insertFixtures() {
@@ -188,13 +142,12 @@ describe("acceptPerformerRequestAndNotify", () => {
       .where(eq(registrationRequests.id, requestId));
     expect(updated.status).toBe("accepted");
 
-    expect(mockSendHostApplicationDecidedNotification).toHaveBeenCalledTimes(1);
-    const [host, applicant, tierName, , , decision] =
-      mockSendHostApplicationDecidedNotification.mock.calls[0];
-    expect(host.email).toBe("host1@example.com");
-    expect(applicant).toEqual({ name: "The Band", email: "band@example.com" });
-    expect(tierName).toBe(tier.name);
-    expect(decision).toBe("accepted");
+    expect(sentSubjects()).toEqual([
+      expect.stringMatching(/^host1@example\.com: Application approved: /),
+    ]);
+    expect(textOf(sentMail[0])).toContain(
+      `The Band (band@example.com)'s application for "${tier.name}"`,
+    );
   });
 
   it("doesn't notify hosts when the request doesn't exist", async () => {
@@ -204,7 +157,7 @@ describe("acceptPerformerRequestAndNotify", () => {
       { status: 404 },
     );
 
-    expect(mockSendHostApplicationDecidedNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 });
 
@@ -221,13 +174,12 @@ describe("rejectPerformerRequestAndNotify", () => {
       .where(eq(registrationRequests.id, requestId));
     expect(updated.status).toBe("rejected");
 
-    expect(mockSendHostApplicationDecidedNotification).toHaveBeenCalledTimes(1);
-    const [host, applicant, tierName, , , decision] =
-      mockSendHostApplicationDecidedNotification.mock.calls[0];
-    expect(host.email).toBe("host1@example.com");
-    expect(applicant).toEqual({ name: "The Band", email: "band@example.com" });
-    expect(tierName).toBe(tier.name);
-    expect(decision).toBe("rejected");
+    expect(sentSubjects()).toEqual([
+      expect.stringMatching(/^host1@example\.com: Application rejected: /),
+    ]);
+    expect(textOf(sentMail[0])).toContain(
+      `The Band (band@example.com)'s application for "${tier.name}"`,
+    );
   });
 
   it("doesn't notify a host who has opted out of application-decided notifications", async () => {
@@ -236,7 +188,7 @@ describe("rejectPerformerRequestAndNotify", () => {
 
     await rejectPerformerRequestAndNotify(requestId);
 
-    expect(mockSendHostApplicationDecidedNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 });
 
@@ -309,7 +261,7 @@ describe("notification audience respects review permissions (#186)", () => {
 
     await rejectPerformerRequestAndNotify(requestId);
 
-    expect(mockSendHostApplicationDecidedNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("notifies a non-host who holds an explicit review_applications grant", async () => {
@@ -331,9 +283,9 @@ describe("notification audience respects review permissions (#186)", () => {
 
     await rejectPerformerRequestAndNotify(requestId);
 
-    expect(mockSendHostApplicationDecidedNotification).toHaveBeenCalledTimes(1);
-    const [host] = mockSendHostApplicationDecidedNotification.mock.calls[0];
-    expect(host.email).toBe("reviewer1@example.com");
+    expect(sentSubjects()).toEqual([
+      expect.stringMatching(/^reviewer1@example\.com: Application rejected: /),
+    ]);
   });
 });
 
@@ -393,22 +345,18 @@ describe("withdrawConfirmedRegistrationAndNotify", () => {
     });
     expect(updatedRequest?.status).toBe("withdrawn");
 
-    expect(mockSendApplicationWithdrawalConfirmation).toHaveBeenCalledTimes(1);
-    const [confirmedUser, confirmedTierName] =
-      mockSendApplicationWithdrawalConfirmation.mock.calls[0];
-    expect(confirmedUser).toEqual(performer);
-    expect(confirmedTierName).toBe(tier.name);
-
-    expect(mockSendHostApplicationWithdrawnNotification).toHaveBeenCalledTimes(
-      1,
+    expect(sentSubjects().sort()).toEqual([
+      expect.stringMatching(/^host1@example\.com: Application withdrawn: /),
+      expect.stringMatching(
+        /^performer1@example\.com: Application withdrawn: /,
+      ),
+    ]);
+    const bodyTo = (address: string) =>
+      textOf(sentMail.find((mail) => mail.to === address)!);
+    expect(bodyTo(performer.email)).toContain(`"${tier.name}" application`);
+    expect(bodyTo("host1@example.com")).toContain(
+      `The Band (band@example.com) withdrew their accepted "${tier.name}"`,
     );
-    const [host, applicant, tierName] =
-      mockSendHostApplicationWithdrawnNotification.mock.calls[0];
-    expect(host.email).toBe("host1@example.com");
-    expect(applicant).toEqual(
-      expect.objectContaining({ name: "The Band", email: "band@example.com" }),
-    );
-    expect(tierName).toBe(tier.name);
   });
 
   it("refuses to withdraw another user's registration", async () => {
@@ -426,8 +374,7 @@ describe("withdrawConfirmedRegistrationAndNotify", () => {
     );
     expect(result).toEqual({ error: "Not authorized" });
 
-    expect(mockSendApplicationWithdrawalConfirmation).not.toHaveBeenCalled();
-    expect(mockSendHostApplicationWithdrawnNotification).not.toHaveBeenCalled();
+    expect(sentMail).toEqual([]);
   });
 
   it("doesn't notify a host who has opted out of application-withdrawn notifications", async () => {
@@ -440,7 +387,10 @@ describe("withdrawConfirmedRegistrationAndNotify", () => {
       defineAbilitiesFor(performer),
     );
 
-    expect(mockSendApplicationWithdrawalConfirmation).toHaveBeenCalledTimes(1);
-    expect(mockSendHostApplicationWithdrawnNotification).not.toHaveBeenCalled();
+    expect(sentSubjects()).toEqual([
+      expect.stringMatching(
+        /^performer1@example\.com: Application withdrawn: /,
+      ),
+    ]);
   });
 });

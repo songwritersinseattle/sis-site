@@ -8,9 +8,9 @@ import {
   it,
   vi,
 } from "vitest";
+import { mailTransport } from "~/test/mail";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { syncListmonkSubscriberJob } from "~/jobs/syncListmonkSubscriber";
-import { mockSendMail } from "~/test/mailTransport";
 
 // This job's handler never touches ctx.db (it only calls Listmonk's HTTP
 // API), but JobContext requires a real Db value to type-check — using the
@@ -65,7 +65,7 @@ describe("syncListmonkSubscriberJob.handler", () => {
       { email: "alice@example.com", name: "Alice", mailingListOptIn: false },
       {
         db,
-        mailTransport: { sendMail: mockSendMail() },
+        mailTransport,
         listmonk,
       },
     );
@@ -85,7 +85,7 @@ describe("syncListmonkSubscriberJob.handler", () => {
       { email: "alice@example.com", name: "Alice", mailingListOptIn: true },
       {
         db,
-        mailTransport: { sendMail: mockSendMail() },
+        mailTransport,
         listmonk,
       },
     );
@@ -127,7 +127,7 @@ describe("syncListmonkSubscriberJob.handler", () => {
       },
       {
         db,
-        mailTransport: { sendMail: mockSendMail() },
+        mailTransport,
         listmonk,
       },
     );
@@ -155,7 +155,7 @@ describe("syncListmonkSubscriberJob.handler", () => {
       { email: "alice@example.com", name: "Alice", mailingListOptIn: false },
       {
         db,
-        mailTransport: { sendMail: mockSendMail() },
+        mailTransport,
         listmonk,
       },
     );
@@ -180,7 +180,7 @@ describe("syncListmonkSubscriberJob.handler", () => {
         { email: "alice@example.com", name: "Alice", mailingListOptIn: true },
         {
           db,
-          mailTransport: { sendMail: mockSendMail() },
+          mailTransport,
           listmonk,
         },
       ),

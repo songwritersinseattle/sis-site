@@ -7,6 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "vitest";
+import { mailTransport } from "~/test/mail";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import {
@@ -19,7 +20,6 @@ import {
   insertTestUser,
 } from "~/test/db";
 import { insertAttachment } from "~/test/attachments";
-import { mockSendMail } from "~/test/mailTransport";
 
 import { blobVariants } from "~/lib/db/schema";
 // Importing it defines the job that makes the variants
@@ -42,7 +42,7 @@ const generateVariants = (blobId: number) =>
   jobs.dispatchJob(
     "generateBlobVariants",
     { blobId },
-    { db, mailTransport: { sendMail: mockSendMail() }, listmonk: null },
+    { db, mailTransport, listmonk: null },
   );
 
 const banner = {

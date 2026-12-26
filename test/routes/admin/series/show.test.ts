@@ -1,4 +1,5 @@
 import { recurrenceColumnsFor } from "~/test/recurrence";
+import { stripeClient } from "~/test/stripe";
 import {
   vi,
   describe,
@@ -22,32 +23,15 @@ import {
   insertTestUser,
 } from "~/test/db";
 
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-const createRefund = vi.hoisted(() =>
-  vi.fn<() => Promise<{ id: string }>>(async () => ({ id: "re_test_1" })),
-);
-vi.mock("~/lib/stripe.server", () => ({
-  getStripeClient: () => ({ refunds: { create: createRefund } }),
-}));
+const createRefund = stripeClient.refunds.create;
+beforeEach(() => {
+  createRefund.mockImplementation(async () => ({ id: "re_test_1" }));
+});
 
 vi.mock("~/lib/events/schedule", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/lib/events/schedule")>()),
   describeRRule: () => "every month on 2nd Saturday",
   mergeScheduleWithEvents: () => [],
-}));
-
-// acceptPerformerRequestAndNotify/rejectPerformerRequestAndNotify
-// (applicationNotifications.server.ts) pull in emails.server.ts's
-// env-validated mail transport — mocked so this file doesn't need real
-// env vars just to import the route module.
-vi.mock("~/lib/events/emails.server", () => ({
-  notifyEventReviewers: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  sendHostApplicationDecidedNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
 }));
 
 // ── imports after mocks ───────────────────────────────────────────────────────

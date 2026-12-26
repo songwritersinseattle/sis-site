@@ -1,6 +1,5 @@
 import { recurrenceColumnsFor } from "~/test/recurrence";
 import {
-  vi,
   describe,
   it,
   expect,
@@ -14,15 +13,6 @@ import { loader, action } from "~/routes/showcases";
 import { setupDb, teardownDb, resetDb, rollbackDb, db } from "~/test/db";
 import { getUpcomingDates } from "~/lib/events/schedule";
 import { userContext } from "~/lib/auth-context";
-import type { sendFormSubmissionEmail } from "~/lib/form-submissions.server";
-
-// ── module mocks ──────────────────────────────────────────────────────────────
-
-const { mockSendFormSubmissionEmail } = vi.hoisted(() => ({
-  mockSendFormSubmissionEmail: vi
-    .fn<typeof sendFormSubmissionEmail>()
-    .mockResolvedValue(undefined),
-}));
 
 import { and, eq } from "drizzle-orm";
 import {
@@ -40,9 +30,7 @@ import { eventLocalSchedule } from "~/lib/events/eventTime";
 
 beforeAll(setupDb);
 afterAll(teardownDb);
-beforeEach(() => {
-  mockSendFormSubmissionEmail.mockClear();
-});
+beforeEach(() => {});
 beforeEach(resetDb);
 afterEach(rollbackDb);
 

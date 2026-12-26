@@ -1,5 +1,4 @@
 import {
-  vi,
   describe,
   it,
   expect,
@@ -20,19 +19,6 @@ import {
   db,
 } from "~/test/db";
 import { eventCategories, eventSeries } from "~/lib/db/schema";
-
-// acceptPerformerRequestAndNotify/rejectPerformerRequestAndNotify
-// (applicationNotifications.server.ts) pull in emails.server.ts's
-// env-validated mail transport — mocked so this file doesn't need real
-// env vars just to import the route module.
-vi.mock("~/lib/events/emails.server", () => ({
-  notifyEventReviewers: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-  sendHostApplicationDecidedNotification: vi
-    .fn<() => Promise<void>>()
-    .mockResolvedValue(undefined),
-}));
 
 beforeAll(async () => {
   await setupDb();
