@@ -1,15 +1,10 @@
-import { vi, describe, it, expect, beforeEach } from "vitest";
-import { auth } from "~/lib/auth.server";
+import { describe, it, expect, beforeEach } from "vitest";
+import { auth } from "~/test/auth";
 import { loader, action } from "~/routes/api/auth";
 
-vi.mock("~/lib/auth.server", () => ({
-  auth: { handler: vi.fn<typeof auth.handler>() },
-}));
-
-const mockHandler = vi.mocked(auth.handler);
+const mockHandler = auth.handler;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mockHandler.mockResolvedValue(new Response(null, { status: 200 }));
 });
 
