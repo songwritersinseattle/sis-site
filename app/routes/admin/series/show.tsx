@@ -1,4 +1,4 @@
-import { Link, redirect } from "react-router";
+import { redirect } from "react-router";
 import { readDbContext } from "~/lib/db-context";
 import {
   cancelEvent,
@@ -41,6 +41,7 @@ import {
 import { assertCanOne } from "~/lib/ability.server";
 import { Route } from "./+types/show";
 import SeriesInfoBox from "~/components/events/SeriesInfoBox";
+import { AdminFooter } from "~/components/events/AdminFooter";
 import EventCategoryBadge from "~/components/events/EventCategoryBadge";
 import { mergeSeriesAndEvent } from "~/lib/events/effectiveEventInfo";
 import {
@@ -56,7 +57,6 @@ import { createServerValidate } from "@tanstack/react-form-remix";
 import { SeriesTierFieldsPanel } from "./components/SeriesTierFieldsPanel";
 import { tierFieldFormOptions } from "~/components/events/TierFieldsList";
 import { Breadcrumbs } from "~/components/ui/Breadcrumbs";
-import { TextLink } from "~/components/ui/TextLink";
 import { findCategoryById } from "~/lib/repositories/eventCategories.server";
 import { listRequestsForEvents } from "~/lib/repositories/registrationRequests.server";
 import { findSeriesById } from "~/lib/repositories/eventSeries.server";
@@ -374,6 +374,22 @@ export default function AdminSeriesDetail({
         hosts={hosts}
         seriesCategoryFields={seriesCategoryFields}
         performerCapacity={performerCapacity}
+        footer={
+          <AdminFooter
+            links={[
+              ...(series.slug && series.isPublic
+                ? [
+                    {
+                      to: `/series/${series.slug}`,
+                      label: "View public page",
+                      newTab: true,
+                    },
+                  ]
+                : []),
+              { to: `/admin/events/series/${series.id}/edit`, label: "Edit" },
+            ]}
+          />
+        }
         actions={
           <div className="flex flex-col gap-1 items-end">
             {category && (
@@ -385,17 +401,6 @@ export default function AdminSeriesDetail({
             {!series.isPublic && (
               <span className="text-xs text-gray-500 font-medium">Private</span>
             )}
-            {series.slug && series.isPublic && (
-              <TextLink
-                to={`/series/${series.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                size="sm"
-              >
-                View public page →
-              </TextLink>
-            )}
-            <Link to="./edit">Edit</Link>
           </div>
         }
       />

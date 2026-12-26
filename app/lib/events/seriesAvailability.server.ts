@@ -13,12 +13,64 @@ import {
 } from "./tiers.server";
 import { countPendingByEvent } from "~/lib/repositories/registrationRequests.server";
 
+export type RosterStatus = "full" | "limited";
+
+/** "limited" is when the pending applications would fill the roster. */
+function rosterStatus(
+  confirmed: number,
+  pending: number,
+  capacity: number | null,
+): RosterStatus | null {
+  if (capacity === null) return null;
+  if (confirmed >= capacity) return "full";
+  return confirmed + pending >= capacity ? "limited" : null;
+}
+
+/**
+ * The performer roster's status for each of these series events that has one
+ * worth saying, keyed by event id.
+ */
+export async function getRosterStatuses(
+  seriesEvents: { eventId: number; seriesId: number }[],
+  dbOrTx: DbOrTx = db,
+): Promise<Record<number, RosterStatus>> {
+  const tiers = await getPerformerTiersForSeries(
+    [...new Set(seriesEvents.map((e) => e.seriesId))],
+    dbOrTx,
+  );
+  const pairs = seriesEvents.flatMap(({ eventId, seriesId }) => {
+    const tier = tiers.get(seriesId);
+    return tier ? [{ eventId, seriesId, tierId: tier.id }] : [];
+  });
+  if (pairs.length === 0) return {};
+
+  const eventIds = pairs.map((p) => p.eventId);
+  const tierIds = [...new Set(pairs.map((p) => p.tierId))];
+  const [confirmed, capacities, pendingRows] = await Promise.all([
+    getConfirmedCounts(eventIds, tierIds, dbOrTx),
+    getEffectiveCapacities(pairs, dbOrTx),
+    countPendingByEvent(dbOrTx, eventIds, tierIds),
+  ]);
+  const pending = new Map(pendingRows.map((r) => [r.eventId, r.count]));
+
+  const statuses: Record<number, RosterStatus> = {};
+  for (const { eventId, tierId } of pairs) {
+    const key = capacityKey(eventId, tierId);
+    const status = rosterStatus(
+      confirmed.get(key) ?? 0,
+      pending.get(eventId) ?? 0,
+      capacities.get(key) ?? null,
+    );
+    if (status) statuses[eventId] = status;
+  }
+  return statuses;
+}
+
 /**
  * Annotates each series' upcoming dates with performer-roster fullness, by
  * looking up confirmed/pending registration counts against the effective
  * per-date capacity (event-level override, falling back to the series
- * default). Shared by /showcases (all series in a category) and
- * /series/:slug (one series) so this isn't duplicated between the two.
+ * default). Used by /showcases (all series in a category).
  */
 export async function attachAvailability(
   seriesWithDates: SeriesWithUpcomingDates[],
@@ -99,9 +151,9 @@ export async function attachAvailability(
           const confirmed = confirmedCounts.get(key) ?? 0;
           const pending = pendingByEvent.get(event.id) ?? 0;
           const capacity = capacities.get(key) ?? null;
-          const isFull = capacity !== null && confirmed >= capacity;
-          const isPotentiallyFull =
-            !isFull && capacity !== null && confirmed + pending >= capacity;
+          const status = rosterStatus(confirmed, pending, capacity);
+          const isFull = status === "full";
+          const isPotentiallyFull = status === "limited";
           return {
             originalDate,
             date,

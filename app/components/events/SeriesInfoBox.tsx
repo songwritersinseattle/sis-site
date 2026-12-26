@@ -19,6 +19,7 @@ export default function SeriesInfoBox({
   seriesCategoryFields = [],
   performerCapacity = null,
   actions,
+  footer,
 }: {
   event: EffectiveEventInfo;
   /** The banner shown across the top (see ~/lib/events/banners.server). */
@@ -33,6 +34,7 @@ export default function SeriesInfoBox({
    */
   performerCapacity?: number | null;
   actions?: ReactNode;
+  footer?: ReactNode;
 }) {
   const customValues = (event.customFields ?? {}) as Record<
     string,
@@ -40,7 +42,7 @@ export default function SeriesInfoBox({
   >;
 
   return (
-    <Box imageUrl={imageUrl}>
+    <Box imageUrl={imageUrl} footer={footer}>
       <div className="flex">
         <div className="grow">
           <Heading1>{event.title}</Heading1>

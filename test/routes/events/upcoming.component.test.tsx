@@ -47,6 +47,7 @@ function renderPage(
         attendeeCounts: {},
         attendeeCapacities: {},
         people: {},
+        rosterStatuses: {},
         standings,
       }),
     },
