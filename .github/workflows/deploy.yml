@@ -2,10 +2,10 @@ on:
   push:
     branches:
       - main
-  # Manual runs (Actions tab → Deploy → Run workflow) pick a stage explicitly.
-  # Production never deploys automatically on push — only when someone
-  # deliberately runs this and selects "production". The staging and production
-  # environments only accept certain branches and tags (sis-infra's github.tf).
+  # A push to main deploys staging, and if that succeeds, asks for approval to
+  # deploy the same commit to production. Manual runs (Actions tab → Deploy → Run
+  # workflow) pick a stage explicitly. The environments only accept certain
+  # branches and tags (sis-infra's github.tf).
   workflow_dispatch:
     inputs:
       stage:
@@ -59,8 +59,34 @@ jobs:
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
 
+  # Waits for approval before new code goes to production. This is a job of its
+  # own so that waiting doesn't hold deploy-production's concurrency group, which
+  # would block redeploys. A newer request replaces one still waiting, so an old
+  # commit can't be approved over a newer one.
+  approve-production:
+    needs: deploy-staging
+    # A run on the deployed-production tag redeploys what's already there (e.g.
+    # after a setting change), so it needs no approval.
+    if: >-
+      !cancelled() && github.ref != 'refs/tags/deployed-production' &&
+      ((github.event_name == 'push' && needs.deploy-staging.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.stage == 'production'))
+    runs-on: ubuntu-latest
+    environment:
+      name: production-approval
+      deployment: false
+    permissions: {}
+    concurrency:
+      group: ${{ github.workflow }}-production-approval
+      cancel-in-progress: true
+    steps:
+      - run: echo "Approved"
+
   deploy-production:
-    if: github.event_name == 'workflow_dispatch' && inputs.stage == 'production'
+    needs: approve-production
+    if: >-
+      !cancelled() && (needs.approve-production.result == 'success' ||
+      (github.ref == 'refs/tags/deployed-production' && inputs.stage == 'production'))
     runs-on: ubuntu-latest
     environment: production
     permissions:
