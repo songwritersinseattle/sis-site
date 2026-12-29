@@ -47,6 +47,10 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "~/components/ui/Button";
+import {
+  FileUploadDialog,
+  type UploadedFile,
+} from "~/components/forms/FileUploadDialog";
 import ClientOnly from "~/components/ClientOnly";
 import { TextInput } from "~/components/forms/Forms";
 import {
@@ -289,7 +293,7 @@ function LinkForm({
   );
 }
 
-function Toolbar({ imageUpload }: { imageUpload: boolean }) {
+function Toolbar({ uploads }: { uploads: boolean }) {
   const bold = useCommand(toggleMark(schema.marks.strong));
   const italic = useCommand(toggleMark(schema.marks.em));
   const paragraph = useCommand(setBlockType(schema.nodes.paragraph));
@@ -318,6 +322,24 @@ function Toolbar({ imageUpload }: { imageUpload: boolean }) {
     (view, { url, alt }: UploadedImage) => {
       const image = schema.nodes.image.create({ src: url, alt });
       view.dispatch(view.state.tr.replaceSelectionWith(image, false));
+      view.focus();
+    },
+  );
+
+  const [fileDialogOpen, setFileDialogOpen] = useState(false);
+
+  const insertFileLink = useEditorEventCallback(
+    (view, { url, text, filename }: UploadedFile) => {
+      const { from, to, empty } = view.state.selection;
+      const mark = schema.marks.link.create({ href: url });
+      view.dispatch(
+        !text && !empty
+          ? view.state.tr.addMark(from, to, mark)
+          : view.state.tr.replaceSelectionWith(
+              schema.text(text || filename, [mark]),
+              false,
+            ),
+      );
       view.focus();
     },
   );
@@ -369,7 +391,7 @@ function Toolbar({ imageUpload }: { imageUpload: boolean }) {
         active={isItalic}
       />
       <ToolbarButton label="Link" title="Link" onClick={link} active={isLink} />
-      {imageUpload && (
+      {uploads && (
         <>
           <ToolbarButton
             label="Image"
@@ -380,6 +402,16 @@ function Toolbar({ imageUpload }: { imageUpload: boolean }) {
             open={imageDialogOpen}
             onOpenChange={setImageDialogOpen}
             onUploaded={insertImage}
+          />
+          <ToolbarButton
+            label="File"
+            title="Upload a file and link to it"
+            onClick={() => setFileDialogOpen(true)}
+          />
+          <FileUploadDialog
+            open={fileDialogOpen}
+            onOpenChange={setFileDialogOpen}
+            onUploaded={insertFileLink}
           />
         </>
       )}
@@ -474,16 +506,18 @@ const nodeViewComponents = { image: ImageView };
 
 type EditorMode = "wysiwyg" | "source";
 
+const escapeLinkText = (text: string) => text.replace(/[\\[\]]/g, "\\$&");
+
 function MarkdownEditor({
   label,
   defaultMode,
   imageBaseUrl,
-  imageUpload,
+  uploads,
 }: {
   label?: string;
   defaultMode: EditorMode;
   imageBaseUrl?: string;
-  imageUpload: boolean;
+  uploads: boolean;
 }) {
   const field = useFieldContext<string | null>();
   const [mode, setMode] = useState<EditorMode>(defaultMode);
@@ -494,13 +528,26 @@ function MarkdownEditor({
   const sourceRef = useRef<ReactCodeMirrorRef>(null);
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
 
-  // Source mode's counterpart of the toolbar's Image button. The editor's
-  // change handler carries the insertion to the field.
+  const [fileDialogOpen, setFileDialogOpen] = useState(false);
+
+  // Source mode's counterparts of the toolbar's Image and File buttons. The
+  // editor's change handler carries the insertion to the field.
   function insertImageSource({ url, alt }: UploadedImage) {
     const view = sourceRef.current?.view;
     if (!view) return;
-    const escaped = alt.replace(/[\\[\]]/g, "\\$&");
-    view.dispatch(view.state.replaceSelection(`![${escaped}](${url})`));
+    view.dispatch(
+      view.state.replaceSelection(`![${escapeLinkText(alt)}](${url})`),
+    );
+  }
+
+  function insertFileSource({ url, text, filename }: UploadedFile) {
+    const view = sourceRef.current?.view;
+    if (!view) return;
+    const { from, to } = view.state.selection.main;
+    const label = text
+      ? escapeLinkText(text)
+      : view.state.sliceDoc(from, to) || escapeLinkText(filename);
+    view.dispatch(view.state.replaceSelection(`[${label}](${url})`));
   }
 
   return (
@@ -508,7 +555,7 @@ function MarkdownEditor({
       <div className="flex items-center justify-between mb-1">
         {label && <label className="block font-bold">{label}</label>}
         <div className="ml-auto flex gap-3">
-          {imageUpload && mode === "source" && (
+          {uploads && mode === "source" && (
             <>
               <button
                 type="button"
@@ -521,6 +568,18 @@ function MarkdownEditor({
                 open={imageDialogOpen}
                 onOpenChange={setImageDialogOpen}
                 onUploaded={insertImageSource}
+              />
+              <button
+                type="button"
+                className="text-xs underline text-gray-600 hover:text-black"
+                onClick={() => setFileDialogOpen(true)}
+              >
+                Upload a file
+              </button>
+              <FileUploadDialog
+                open={fileDialogOpen}
+                onOpenChange={setFileDialogOpen}
+                onUploaded={insertFileSource}
               />
             </>
           )}
@@ -556,7 +615,7 @@ function MarkdownEditor({
             }}
           >
             <div className="markdown-editor border-2 border-black bg-white">
-              <Toolbar imageUpload={imageUpload} />
+              <Toolbar uploads={uploads} />
               <ProseMirrorDoc className="prose max-w-none" />
             </div>
           </ProseMirror>
@@ -593,8 +652,9 @@ function MarkdownEditor({
  * things, like the CMS's pages and posts, decide with `markdownEditorMode`;
  * the toggle above the editor still switches.
  *
- * `imageUpload` offers uploading into the CMS image library, for pages and
- * posts only: other markdown (bios, descriptions) is rendered without images.
+ * `uploads` offers uploading into the CMS image and file libraries, for pages
+ * and posts only: other markdown (bios, descriptions) is rendered without
+ * images.
  *
  * `imageBaseUrl` is where relative image paths are shown from in rich text; it
  * should match the one the content is rendered with (see `imagePaths`).
@@ -603,12 +663,12 @@ export function MarkdownEditorField({
   label,
   defaultMode = "wysiwyg",
   imageBaseUrl,
-  imageUpload = false,
+  uploads = false,
 }: {
   label?: string;
   defaultMode?: EditorMode;
   imageBaseUrl?: string;
-  imageUpload?: boolean;
+  uploads?: boolean;
 }) {
   return (
     <ClientOnly
@@ -623,7 +683,7 @@ export function MarkdownEditorField({
         label={label}
         defaultMode={defaultMode}
         imageBaseUrl={imageBaseUrl}
-        imageUpload={imageUpload}
+        uploads={uploads}
       />
     </ClientOnly>
   );
