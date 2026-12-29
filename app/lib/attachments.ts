@@ -82,9 +82,9 @@ export const ATTACHMENT_DEFINITIONS = defineAttachments({
       // location) from the original when there is a variant to make.
       variants: { large: { width: 1600, fit: "inside" } },
     },
-    // Whatever else pages link to. There's no upload button for
-    // these, and /api/direct-uploads refuses them. What is here was moved out
-    // of `public/` (#748).
+    // Whatever else pages link to, uploaded from the page and post editors by
+    // /api/content-files (/api/direct-uploads refuses them), and what was
+    // moved out of `public/` (#748).
     files: {
       many: true,
       max: 10_000,
@@ -114,6 +114,13 @@ export const ATTACHMENT_DEFINITIONS = defineAttachments({
  * much more the server itself may store.
  */
 export const DIRECT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+
+/** The one record every CMS file that isn't an image is attached to. */
+export const CMS_FILE_LIBRARY = {
+  recordType: "cms_library",
+  recordId: "site",
+  name: "files",
+} as const;
 
 /** The one record every CMS image is attached to. */
 export const CMS_IMAGE_LIBRARY = {

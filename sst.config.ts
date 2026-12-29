@@ -54,7 +54,8 @@ export default $config({
         access: "public",
         cors: {
           allowMethods: ["PUT"],
-          allowHeaders: ["Content-Type"],
+          // Content-Disposition is what CMS file uploads sign (api/content-files)
+          allowHeaders: ["Content-Type", "Content-Disposition"],
           allowOrigins:
             $app.stage === "production"
               ? ["https://www.songwritersinseattle.com"]

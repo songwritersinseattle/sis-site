@@ -97,6 +97,37 @@ describe("MarkdownEditorField rich text", () => {
     fetchMock.mockRestore();
   });
 
+  it("uploads a file and links to it without saving the page", async () => {
+    saved.mockClear();
+    const url = "https://bucket.example/uploads/a.pdf";
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ url }));
+    // Made after the spy, which answers the requests that aren't the upload's
+    // first: that one and the attach share an endpoint.
+    const realFetch = globalThis.fetch;
+    const uploads = fakeDirectUploads({ endpoint: "/api/content-files" });
+    const startUpload = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(init?.body).includes("blobId")
+        ? realFetch(input, init)
+        : startUpload(input, init),
+    );
+    const user = userEvent.setup();
+    renderEditor("Hello");
+
+    await user.click(await screen.findByTitle("Upload a file and link to it"));
+    const file = new File(["x"], "bylaws.pdf", { type: "application/pdf" });
+    await user.upload(screen.getByLabelText("File"), file);
+    await user.click(screen.getByRole("button", { name: "Insert" }));
+
+    const link = await screen.findByRole("link", { name: "bylaws.pdf" });
+    expect(link.getAttribute("href")).toBe(url);
+    expect(uploads.files).toEqual([file]);
+    expect(saved).not.toHaveBeenCalled();
+    fetchMock.mockRestore();
+  });
+
   it("inserts a link without saving the page", async () => {
     saved.mockClear();
     const user = userEvent.setup();

@@ -114,6 +114,7 @@ export default [
     "routes/api/registration-request-reassignment-targets.ts",
   ),
   route("api/direct-uploads", "routes/api/direct-uploads.ts"),
+  route("api/content-files", "routes/api/content-files.ts"),
   route("api/stripe-webhook", "routes/api/stripe-webhook.ts"),
   route(
     "api/unread-conversation-count",

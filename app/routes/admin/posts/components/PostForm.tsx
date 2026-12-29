@@ -126,7 +126,7 @@ export function PostForm({
                 label="Body"
                 defaultMode={editorMode}
                 imageBaseUrl={POST_IMAGE_BASE_URL}
-                imageUpload
+                uploads
               />
             )}
           />

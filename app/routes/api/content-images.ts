@@ -1,7 +1,7 @@
 import { attachBlob } from "~/lib/attachments.server";
 import { CMS_IMAGE_LIBRARY } from "~/lib/attachments";
-import { getAbility } from "~/lib/ability.server";
 import { userContext } from "~/lib/auth-context";
+import { requireContentEditor } from "~/lib/contentUploads.server";
 import { requireAuthMiddleware } from "~/lib/auth-middleware";
 import { Route } from "./+types/content-images";
 
@@ -15,10 +15,7 @@ export const middleware = [requireAuthMiddleware];
  * never takes an image a body links to.
  */
 export async function action({ request, context }: Route.ActionArgs) {
-  const ability = await getAbility(context);
-  if (!ability.canAll("update", "Page") && !ability.canAll("update", "Post")) {
-    throw new Response("Forbidden", { status: 403 });
-  }
+  await requireContentEditor(context);
 
   const { blobId } = await request.json();
   if (!Number.isInteger(blobId)) {

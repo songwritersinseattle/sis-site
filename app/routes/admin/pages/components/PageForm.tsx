@@ -116,7 +116,7 @@ export function PageForm({
                 label="Body"
                 defaultMode={editorMode}
                 imageBaseUrl={PAGE_IMAGE_BASE_URL}
-                imageUpload
+                uploads
               />
             )}
           />
