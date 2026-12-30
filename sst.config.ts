@@ -194,7 +194,7 @@ export default $config({
                   : "",
           },
           server: {
-            runtime: "nodejs22.x",
+            runtime: "nodejs24.x",
             architecture: "arm64",
             // One full vCPU. A cold container's startup used all the CPU it had
             // (~87% of wall-clock time) at 1024 MB.
