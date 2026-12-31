@@ -587,15 +587,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ballast-js/app@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/app@npm:0.11.3"
+"@ballast-js/app@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/app@npm:0.11.4"
   dependencies:
-    "@ballast-js/core": "npm:^0.11.3"
+    "@ballast-js/core": "npm:^0.11.4"
     cron-parser: "npm:^5.11.0"
   peerDependencies:
-    "@ballast-js/config": ^0.11.3
-    "@ballast-js/errors": ^0.11.3
+    "@ballast-js/config": ^0.11.4
+    "@ballast-js/errors": ^0.11.4
     "@react-router/node": ^8.0.0
     isbot: ^5.0.0
     react: ^19.0.0
@@ -620,16 +620,16 @@ __metadata:
       optional: true
   bin:
     ballast-container: ./dist/container/cli.js
-  checksum: 10c0/8a29249c4396cac5bb737ea95783bc4e94c1937a54ffcd860069e7ea64843a092c41655eec5ea673a0f01e84f389ef36700a93cc70c109e30c1d32eaa3bb31a4
+  checksum: 10c0/e1afb4de96c629b7ccfb0288a12418bad2db129494834c353c5d1ae96942cc85ad6cf251c01a7d3d276a06efd73dc7ede12159f0f2a28bf75660f934cd176066
   languageName: node
   linkType: hard
 
-"@ballast-js/attachments@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/attachments@npm:0.11.3"
+"@ballast-js/attachments@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/attachments@npm:0.11.4"
   dependencies:
-    "@ballast-js/core": "npm:^0.11.3"
-    "@ballast-js/database": "npm:^0.11.3"
+    "@ballast-js/core": "npm:^0.11.4"
+    "@ballast-js/database": "npm:^0.11.4"
   peerDependencies:
     "@aws-sdk/client-s3": ^3.0.0
     "@aws-sdk/s3-request-presigner": ^3.0.0
@@ -648,15 +648,15 @@ __metadata:
       optional: true
     vitest:
       optional: true
-  checksum: 10c0/8dc947b564e6cd7b5299adf2b740f81279097fcc6aceaa96e1943860ea614af978ca5d67bea6929682e90f6b9e87e808988589dd92210f12961a9ef3ab1cb271
+  checksum: 10c0/b268e9843ffe19f3cc559bb5f4038b2a5083b27ee23a07b66b096bd9f504225a99939961c0ed1f06c04fddb904b1c49b52967f163be8319cf62f505062db69d7
   languageName: node
   linkType: hard
 
-"@ballast-js/auth@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/auth@npm:0.11.3"
+"@ballast-js/auth@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/auth@npm:0.11.4"
   dependencies:
-    "@ballast-js/core": "npm:^0.11.3"
+    "@ballast-js/core": "npm:^0.11.4"
   peerDependencies:
     better-auth: ^1.7.0
     better-call: ^1.4.0
@@ -672,41 +672,41 @@ __metadata:
       optional: true
     zod:
       optional: true
-  checksum: 10c0/ed22c795cbf86ae18912e0a8554b8e895c9e3fe31da29878e88826055f0eba9408b2655fa3ecfcc4e18576e8e4a1d1ad769d171979556a2038095fc9ae377edb
+  checksum: 10c0/0435083431302bf366dddfa04d67aba2464dba11451ec99950c6331663eeebf875da93d4ff8ef98c1b3c94f1cdd9ce72d630cca4fba1c918ae9b53d48f04b19c
   languageName: node
   linkType: hard
 
-"@ballast-js/config@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/config@npm:0.11.3"
+"@ballast-js/config@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/config@npm:0.11.4"
   peerDependencies:
     sst: ^4.0.0
     zod: ^4.0.0
   peerDependenciesMeta:
     sst:
       optional: true
-  checksum: 10c0/1a72a57a22f9a037c2fc91758751d6df706a4a34dfd036c83d981b28ac6d320162b0c3677c1073b28351c8df34e1e670b404d70fd8dc89c4fa4d702cfa2cb214
+  checksum: 10c0/497fc27f03b8fe0b1ae9640e223372a7b3a59d4b202e637300ca664211d305fb2e6ec15bc2fb064304df38a01d354b6aef57aa981d362d7f1b97d36195c7caf1
   languageName: node
   linkType: hard
 
-"@ballast-js/core@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/core@npm:0.11.3"
+"@ballast-js/core@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/core@npm:0.11.4"
   peerDependencies:
     react-router: ^8.0.0
   peerDependenciesMeta:
     react-router:
       optional: true
-  checksum: 10c0/36173a50402e388d3ce5ddc5aa4dca522df2a47e033db64483d60e38f6356143f35d9292e411b19d788cacaf32e1c1eb98b5af97e5badddb27a4cc234b9e142f
+  checksum: 10c0/bc49af0af3087d8eca81a9ca1744328cc4abc7a266430e3672b3cb35dfc54963a5ff6c0761a72923d87d1e80da23baebd5a3a00453d62adcca5acd836f2e98c6
   languageName: node
   linkType: hard
 
-"@ballast-js/database@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/database@npm:0.11.3"
+"@ballast-js/database@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/database@npm:0.11.4"
   dependencies:
-    "@ballast-js/config": "npm:^0.11.3"
-    "@ballast-js/core": "npm:^0.11.3"
+    "@ballast-js/config": "npm:^0.11.4"
+    "@ballast-js/core": "npm:^0.11.4"
   peerDependencies:
     "@libsql/client": ^0.18.0
     drizzle-orm: ^0.45.4
@@ -720,15 +720,15 @@ __metadata:
       optional: true
     react-router:
       optional: true
-  checksum: 10c0/fc192d0162057796ae37b761354da6c041148f53f337b7b0994819e33429e1cf6544640e2e389aa5089b6077adc4f09d537fd6a660ad95d6375ad48a8156216c
+  checksum: 10c0/7871f15f4e986a68026c41df00df5622753621d8432fd2a30f02cd4d453e1cef6e8deaf4c19b0eb4d8c0c784ad10839eba54781c132f06b7313c7dd27f442fbb
   languageName: node
   linkType: hard
 
-"@ballast-js/errors@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/errors@npm:0.11.3"
+"@ballast-js/errors@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/errors@npm:0.11.4"
   dependencies:
-    "@ballast-js/core": "npm:^0.11.3"
+    "@ballast-js/core": "npm:^0.11.4"
   peerDependencies:
     "@sentry/cli": ^4.8.0
     react-router: ^8.0.0
@@ -737,16 +737,16 @@ __metadata:
       optional: true
     react-router:
       optional: true
-  checksum: 10c0/20db3332970b2205469ae9e54bc6de61aa81700faf2201d0afe47317440c850dcb94cbc89bf0caf10acb8ce29371185883dccd4361fb716b69544ae1e1e3bfa4
+  checksum: 10c0/44ff81886ec13393d243e742f29de6b9079abce258702468a92d305850a085a2eac4b843b6e1645e600b7ee3c812845c5ca7f20ff16c8705e5e8b5aa24086bd8
   languageName: node
   linkType: hard
 
-"@ballast-js/jobs@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/jobs@npm:0.11.3"
+"@ballast-js/jobs@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/jobs@npm:0.11.4"
   dependencies:
-    "@ballast-js/config": "npm:^0.11.3"
-    "@ballast-js/core": "npm:^0.11.3"
+    "@ballast-js/config": "npm:^0.11.4"
+    "@ballast-js/core": "npm:^0.11.4"
     "@types/aws-lambda": "npm:^8.10.0"
   peerDependencies:
     "@aws-lambda-powertools/batch": ^2.36.0
@@ -769,15 +769,15 @@ __metadata:
       optional: true
     vitest:
       optional: true
-  checksum: 10c0/d6a8f52ab6252da94772edf2a3b9bfff77003d28b512e5c006e4d21ec01642f109bf68544d921cf9e36381d9adf7296979794ea1b61831cd152641f8d953355d
+  checksum: 10c0/d0e161a15766dba0071889b5cc67eeec83368ba77878d56fe9534f413291194297507e6e8e3f6cca7cb5130b9c419e482315b6e17644f92b43dfb3cd0934327f
   languageName: node
   linkType: hard
 
-"@ballast-js/mail@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "@ballast-js/mail@npm:0.11.3"
+"@ballast-js/mail@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "@ballast-js/mail@npm:0.11.4"
   dependencies:
-    "@ballast-js/core": "npm:^0.11.3"
+    "@ballast-js/core": "npm:^0.11.4"
   peerDependencies:
     "@aws-sdk/client-sesv2": ^3.0.0
     "@react-email/render": ^2.0.0
@@ -790,7 +790,7 @@ __metadata:
       optional: true
     react:
       optional: true
-  checksum: 10c0/a5677a1b72f14ff59aa57007142be5fdc3a462b6ef421da38bc32dcb655b5becbc2683b450cbe152a4afa2d7c47d64e78ff5035c31cef83632ae0cc89f5bcce3
+  checksum: 10c0/5e9865c01a9880a42ba2ca9e5ed4a2261c07d23adc10dd5e27525add2ea1aa1af794ca6fb3a124901d8e9e0426fe0ba6a848d086adbf63465cdf9f4f1cee5b45
   languageName: node
   linkType: hard
 
@@ -11592,14 +11592,14 @@ __metadata:
     "@aws-sdk/client-sesv2": "npm:^3.1192.0"
     "@aws-sdk/client-sqs": "npm:^3.1192.0"
     "@aws-sdk/s3-request-presigner": "npm:^3.1192.0"
-    "@ballast-js/app": "npm:^0.11.3"
-    "@ballast-js/attachments": "npm:^0.11.3"
-    "@ballast-js/auth": "npm:^0.11.3"
-    "@ballast-js/config": "npm:^0.11.3"
-    "@ballast-js/database": "npm:^0.11.3"
-    "@ballast-js/errors": "npm:^0.11.3"
-    "@ballast-js/jobs": "npm:^0.11.3"
-    "@ballast-js/mail": "npm:^0.11.3"
+    "@ballast-js/app": "npm:^0.11.4"
+    "@ballast-js/attachments": "npm:^0.11.4"
+    "@ballast-js/auth": "npm:^0.11.4"
+    "@ballast-js/config": "npm:^0.11.4"
+    "@ballast-js/database": "npm:^0.11.4"
+    "@ballast-js/errors": "npm:^0.11.4"
+    "@ballast-js/jobs": "npm:^0.11.4"
+    "@ballast-js/mail": "npm:^0.11.4"
     "@better-auth/core": "npm:^1.7.30"
     "@better-auth/passkey": "npm:^1.7.30"
     "@bprogress/react": "npm:^1.2.7"
